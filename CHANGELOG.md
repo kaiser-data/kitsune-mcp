@@ -6,6 +6,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+---
+
+## [0.27.2] — 2026-12-01
+
 ### Fixed
 - `auto(keys=...)` ignored a failed `.env` write, so a key that would be lost on restart looked saved. Every `auto()` result now ends with the same "Not saved to .env" warning `key()` gives.
 - npm publish warned `bin[kitsune-mcp] ./bin/kitsune-mcp.js was invalid and removed`; `package.json` now uses the normalized `bin/kitsune-mcp.js`. The published bin entry was never broken.
