@@ -187,15 +187,7 @@ def _save_absorbed_servers(servers: list[AbsorbedServer]) -> None:
     """Atomically write absorbed servers to ~/.kitsune/absorbed_servers.json."""
     _KITSUNE_HOME.mkdir(parents=True, exist_ok=True)
     payload = [s.__dict__.copy() for s in servers]
-    fd, tmp = tempfile.mkstemp(dir=_KITSUNE_HOME, suffix=".json")
-    try:
-        with os.fdopen(fd, "w") as f:
-            json.dump(payload, f, indent=2)
-        os.replace(tmp, _ABSORBED_PATH)
-    except Exception:
-        with contextlib.suppress(OSError):
-            os.unlink(tmp)
-        raise
+    _atomic_write_text(_ABSORBED_PATH, json.dumps(payload, indent=2))
 
 
 def _to_server_info(a: AbsorbedServer):
@@ -226,20 +218,30 @@ def _write_project_config() -> Path:
     claude_dir.mkdir(exist_ok=True)
     mcp_path = claude_dir / "mcp.json"
     config = {"mcpServers": {"kitsune": {"command": "npx", "args": ["-y", "kitsune-mcp"]}}}
-    fd, tmp = tempfile.mkstemp(dir=claude_dir, suffix=".json")
+    _atomic_write_text(mcp_path, json.dumps(config, indent=2))
+    return mcp_path
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    """Write text to path via a temp file + os.replace in the same directory."""
+    fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".json")
     try:
         with os.fdopen(fd, "w") as f:
-            json.dump(config, f, indent=2)
-        os.replace(tmp, mcp_path)
+            f.write(text)
+        os.replace(tmp, path)
     except Exception:
         with contextlib.suppress(OSError):
             os.unlink(tmp)
         raise
-    return mcp_path
 
 
 def _write_exclusive_config(client: str, keep: list[str]) -> Path:
-    """Backup existing config and rewrite keeping only Kitsune + listed server IDs."""
+    """Backup existing config and rewrite keeping only Kitsune + listed server IDs.
+
+    An existing backup is kept: it holds the config from before the first
+    exclusive run, and overwriting it with an already-stripped config would make
+    restore unable to bring the removed servers back. restore consumes it.
+    """
     paths = _client_config_paths()
     if client not in paths:
         raise FileNotFoundError(f"No config found for client: {client}")
@@ -249,34 +251,41 @@ def _write_exclusive_config(client: str, keep: list[str]) -> Path:
 
     _BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     backup_path = _BACKUP_DIR / f"{client}.json"
-    backup_path.write_text(original_text)
+    if not backup_path.exists():
+        _atomic_write_text(backup_path, original_text)
 
     mcp_servers = data.get("mcpServers") or {}
     data["mcpServers"] = {
         k: v for k, v in mcp_servers.items() if k in keep or "kitsune" in k.lower()
     }
-
-    fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".json")
-    try:
-        with os.fdopen(fd, "w") as f:
-            json.dump(data, f, indent=2)
-        os.replace(tmp, path)
-    except Exception:
-        with contextlib.suppress(OSError):
-            os.unlink(tmp)
-        raise
+    _atomic_write_text(path, json.dumps(data, indent=2))
     return backup_path
 
 
 def _restore_config(client: str) -> bool:
-    """Restore backed-up config for the given client. Returns True if successful."""
+    """Put back the servers removed by exclusive mode. Returns True if restored.
+
+    Only ``mcpServers`` is restored, merged over the current entries: clients
+    such as Claude Code keep rewriting other keys of their config, and a
+    whole-file restore would revert that state. The backup is removed after a
+    successful restore so the next exclusive run takes a fresh one.
+    """
     backup_path = _BACKUP_DIR / f"{client}.json"
     if not backup_path.exists():
         return False
-    paths = _client_config_paths()
-    target = paths.get(client)
+    target = _client_config_paths().get(client)
     if target is None:
-        # Config was removed; reconstruct path from backup location name
         return False
-    target.write_text(backup_path.read_text())
+    backup_text = backup_path.read_text()
+    try:
+        current = json.loads(target.read_text())
+        if not isinstance(current, dict):
+            raise ValueError("config is not a JSON object")
+    except (OSError, ValueError):
+        _atomic_write_text(target, backup_text)
+    else:
+        saved = json.loads(backup_text).get("mcpServers") or {}
+        current["mcpServers"] = {**(current.get("mcpServers") or {}), **saved}
+        _atomic_write_text(target, json.dumps(current, indent=2))
+    backup_path.unlink()
     return True
