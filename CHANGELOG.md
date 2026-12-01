@@ -6,6 +6,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- `setup(action="exclusive", confirm=True)` run a second time overwrote `~/.kitsune/backup/<client>.json` with the already-stripped config, so `setup(action="restore")` could no longer bring the removed servers back. The first backup is now kept until a restore consumes it.
+- `setup(action="restore")` wrote the whole backup over the client config, reverting anything the client saved since (Claude Code rewrites `~/.claude.json` constantly). It now merges only `mcpServers` back, writes atomically, and removes the used backup.
+
 ---
 
 ## [0.27.0] — 2026-11-28
