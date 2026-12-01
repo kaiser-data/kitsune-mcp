@@ -6,6 +6,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- `auto(keys=...)` ignored a failed `.env` write, so a key that would be lost on restart looked saved. Every `auto()` result now ends with the same "Not saved to .env" warning `key()` gives.
+- npm publish warned `bin[kitsune-mcp] ./bin/kitsune-mcp.js was invalid and removed`; `package.json` now uses the normalized `bin/kitsune-mcp.js`. The published bin entry was never broken.
+
+### Tests
+- `auto()` branches covered: key validation, unknown `server_hint`, raw-task search fallback, missing credentials, tool scoring, adapter and hint arg inference, guard block, fallback to a server without the tool. `onboarding.py` 86% → 94%.
+
 ---
 
 ## [0.27.1] — 2026-12-01
