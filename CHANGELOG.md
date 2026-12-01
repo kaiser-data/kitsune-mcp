@@ -6,6 +6,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Tests
+- `setup(name=...)` connection wizard covered: ready server with and without tools, OAuth and unset schema credentials, setup guide with and without resource docs. `onboarding.py` 94% → 98%, project 93%.
+
 ---
 
 ## [0.27.2] — 2026-12-01
