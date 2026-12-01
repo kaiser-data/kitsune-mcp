@@ -85,9 +85,23 @@ async def auto(
     for env_var, value in keys.items():
         if invalid_env_entry(env_var.upper(), str(value)):
             return invalid_env_message(env_var.upper(), str(value))
-    for env_var, value in keys.items():
-        _save_to_env(env_var.upper(), str(value))
+    unsaved = [
+        env_var.upper()
+        for env_var, value in keys.items()
+        if not _save_to_env(env_var.upper(), str(value))
+    ]
+    result = await _auto_dispatch(task, tool_name, arguments, server_hint)
+    if unsaved:
+        # Same contract as key(): a failed .env write is reported, not hidden.
+        result += (
+            f"\n\n⚠️ Not saved to .env: {', '.join(unsaved)} could not be written to Kitsune's "
+            ".env file. Active for this session only; lost on restart."
+        )
+    return result
 
+
+async def _auto_dispatch(task: str, tool_name: str, arguments: dict, server_hint: str) -> str:
+    """auto() after key handling: pick a server and tool, infer args, call."""
     # Guard: built-in Kitsune tool names must be called directly, not routed
     # to an external MCP server. auto("onboard") would otherwise search the
     # registry for a server named "onboard" and fail confusingly.
