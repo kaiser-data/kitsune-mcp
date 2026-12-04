@@ -4,8 +4,10 @@
 
 | Version | Supported |
 |---------|-----------|
-| 0.8.x   | ✅ Yes    |
-| < 0.8   | ❌ No     |
+| Latest release ([PyPI](https://pypi.org/project/kitsune-mcp/)) | ✅ Yes |
+| Older releases | ❌ No — please upgrade |
+
+Fixes ship only in a new release; there are no backports.
 
 ## Reporting a Vulnerability
 
