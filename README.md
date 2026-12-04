@@ -11,6 +11,7 @@
     <a href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.kaiser-data%2Fkitsune-mcp"><img src="https://img.shields.io/badge/MCP%20Registry-listed-8a2be2" alt="Listed in the MCP Registry"/></a>
     <a href="https://github.com/kaiser-data/kitsune-mcp/actions"><img src="https://github.com/kaiser-data/kitsune-mcp/actions/workflows/test.yml/badge.svg" alt="CI"/></a>
     <a href="https://scorecard.dev/viewer/?uri=github.com/kaiser-data/kitsune-mcp"><img src="https://api.scorecard.dev/projects/github.com/kaiser-data/kitsune-mcp/badge" alt="OpenSSF Scorecard"/></a>
+    <a href="https://www.bestpractices.dev/projects/17467"><img src="https://www.bestpractices.dev/projects/17467/badge" alt="OpenSSF Best Practices"/></a>
     <a href="#releases-you-can-verify"><img src="https://img.shields.io/badge/releases-Sigstore%20signed-2e7d32" alt="Releases signed with Sigstore"/></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT license"/></a>
   </p>
