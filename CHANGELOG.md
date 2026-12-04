@@ -12,6 +12,7 @@ All notable changes to this project are documented here.
 ### Tests
 - `setup(name=...)` connection wizard covered: ready server with and without tools, OAuth and unset schema credentials, setup guide with and without resource docs. `onboarding.py` 94% → 98%, project 93%.
 - SSRF guard edge cases: public literal IPs skip DNS, unparseable resolver answers and unix sockets are refused, `_resolve_host` failures yield no addresses, redirect loops stop after 10 hops. `utils.py` 84% → 90%.
+- `call()`, `fetch()` and `_live_calls()` branches: low-trust results carry the `[source: …]` tag (trusted ones don't), missing credentials return the guide without running, guard blocks stop the call, a corrupt pool key falls back, the axon fetch path is used first. `tools/exec.py` 85% → 91%.
 
 ---
 
