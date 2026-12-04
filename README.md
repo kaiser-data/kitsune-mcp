@@ -223,7 +223,7 @@ Reaching thousands of community servers only works if unknown code can be contai
 
 ### Releases you can verify
 
-- Every GitHub release carries Sigstore signatures, and builds are reproducible: the signed files are byte-identical to PyPI's. Check one with `sigstore verify github --repository kaiser-data/kitsune-mcp <file>`.
+- Every GitHub release carries Sigstore signatures, and builds are reproducible: the signed files are byte-identical to PyPI's. Check one with `sigstore verify github --repository kaiser-data/kitsune-mcp <file>`, or its SLSA build provenance with `gh attestation verify <file> --repo kaiser-data/kitsune-mcp`.
 - Two rounds of external code review (Codex, Grok) in November 2026; every confirmed finding is fixed in 0.25.2–0.25.5. See the [CHANGELOG](CHANGELOG.md).
 
 Don't run it unattended with production admin, billing or security credentials. The full model, including what it does **not** protect against: [`docs/safety.md`](docs/safety.md).

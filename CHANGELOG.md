@@ -6,6 +6,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### CI
+- Releases now carry SLSA build provenance for the wheel and sdist (`actions/attest-build-provenance`), attached as `kitsune-mcp-<version>.intoto.jsonl` and verifiable with `gh attestation verify`.
+
 ### Docs
 - SECURITY.md: supported versions said 0.8.x; now "latest release", so it no longer goes stale.
 - README: OpenSSF Best Practices badge (passing, project 17467).
