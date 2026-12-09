@@ -280,7 +280,7 @@ async def shapeshift(
     shapeshift()                           # unmount + kill process
 
     sandbox: None (default) cages low-trust npm/PyPI/github sources in Docker when
-    it's available (best-effort — runs uncaged with a nudge if not); True forces
+    it's available (fail-closed — refuses if Docker is missing); True forces
     the cage; False opts out. source: auto|local|official.
     confirm=True for community sources.
     """
@@ -453,11 +453,10 @@ async def shapeshift(
     #
     # Tri-state `sandbox`: True forces the cage (hard-fail on missing Docker or an
     # uncageable launcher — the user asked explicitly); False opts out; None lets
-    # policy decide (low-trust sources caged by default) and stays best-effort —
-    # runs uncaged with a nudge if Docker is missing, matching auto()/call()/run().
+    # policy decide (low-trust sources caged by default) and fails closed when
+    # Docker is missing, matching auto()/call()/run().
     will_be_stdio = source == "local" or srv.transport == "stdio"
     want_cage = will_be_stdio and _state._sandbox_for_mount(sandbox, srv_source)
-    uncaged_note = ""
     if sandbox is True and not will_be_stdio:
         return (
             f"❌ sandbox=True needs a locally-run stdio server; '{server_id}' is {srv.transport}-hosted "
@@ -478,8 +477,9 @@ async def shapeshift(
                     f"❌ sandbox requested but Docker is not available on PATH.\n"
                     f'Start/install Docker, or mount unsandboxed: shapeshift("{server_id}", confirm=True, sandbox=False)'
                 )
-            # Default cage but no daemon → best-effort uncaged + nudge (never hard-fail).
-            uncaged_note = _state._UNCAGED_NOTE
+            if npx_uvx:
+                # Default cage but no daemon → refuse (fail-closed).
+                return _state.sandbox_refusal(server_id)
         elif not npx_uvx:
             if sandbox is True:
                 return (
@@ -572,8 +572,6 @@ async def shapeshift(
             )
         if pin_note:
             trust_note = trust_note + "\n" + pin_note
-        if uncaged_note:
-            trust_note = trust_note + uncaged_note
 
         return await _commit_shapeshift(
             server_id,
@@ -1144,10 +1142,8 @@ async def prewarm(
     # Identical cmd construction to shapeshift()'s stdio path — the pool key
     # must match so the later shapeshift() reuses this exact process. Apply the
     # same tri-state cage policy so a prewarmed community process isn't left
-    # uncaged (best-effort: uncaged + nudge if Docker is missing, unless the
-    # caller explicitly forced sandbox=True).
+    # uncaged (fail-closed when Docker is missing).
     cmd = (srv.install_cmd or ["npx", "-y", server_id]) + (server_args or [])
-    uncaged_note = ""
     if sandbox is True and cmd[0] not in ("npx", "uvx"):
         return (
             f"❌ prewarm sandbox failed: sandbox supports npx/uvx commands only, got '{cmd[0]}'.\n"
@@ -1163,7 +1159,7 @@ async def prewarm(
                 f'Start/install Docker, or prewarm uncaged: prewarm("{server_id}", confirm=True, sandbox=False)'
             )
         else:
-            uncaged_note = _state._UNCAGED_NOTE
+            return _state.sandbox_refusal(server_id, verb="prewarm")
     pool_key = json.dumps(cmd, sort_keys=True)
     entry = _process_pool.get(pool_key)
     if entry is not None and entry.is_alive():
@@ -1188,5 +1184,5 @@ async def prewarm(
     return (
         f"🔥 Prewarmed '{server_id}' — PID {entry.pid()}, {len(live_tools or [])} tools ready ({elapsed:.1f}s).\n"
         f'No tools mounted. shapeshift("{server_id}") reuses this warm process.\n'
-        f'Discard without mounting: release("{server_id}").{uncaged_note}'
+        f'Discard without mounting: release("{server_id}").'
     )

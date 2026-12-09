@@ -386,3 +386,11 @@ def _offline(request, monkeypatch):
         )
 
     monkeypatch.setattr(socket, "getaddrinfo", guarded)
+
+
+@pytest.fixture
+def sandbox_off(monkeypatch):
+    """KITSUNE_SANDBOX=off: for tests about something other than the cage that
+    launch a community server. Docker is absent in the suite (see
+    _no_host_docker), and the default cage fails closed without it."""
+    monkeypatch.setenv("KITSUNE_SANDBOX", "off")

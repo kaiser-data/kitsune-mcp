@@ -180,6 +180,7 @@ class TestAutoFillsArgs:
         # The KEY fix: query was filled from task, not left as undefined
         assert captured["args"] == {"query": "kitsune mcp"}
 
+    @pytest.mark.usefixtures("sandbox_off")
     async def test_auto_falls_back_to_next_provider_on_auth_failure(self):
         """v0.11.0 commit 5: when the chosen provider returns an auth-failure
         response and no server_hint was supplied, try the next candidate."""

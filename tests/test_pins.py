@@ -217,6 +217,7 @@ class TestShapeshiftPinning:
             _state._do_shed()
         return result, captured
 
+    @pytest.mark.usefixtures("sandbox_off")
     async def test_first_mount_pins_and_labels(self, monkeypatch):
         result, captured = await self._mount(_npm_srv("1.2.3"), monkeypatch)
         assert result.startswith("Shapeshifted"), result
@@ -224,12 +225,14 @@ class TestShapeshiftPinning:
         assert "first use" in result.lower()
         assert pins.get_pin("some-pkg")["version"] == "1.2.3"
 
+    @pytest.mark.usefixtures("sandbox_off")
     async def test_second_mount_after_drift_runs_pinned_version(self, monkeypatch):
         await self._mount(_npm_srv("1.2.3"), monkeypatch)  # pin 1.2.3
         result, captured = await self._mount(_npm_srv("1.3.0"), monkeypatch)  # registry moved
         assert captured[0] == ["npx", "-y", "some-pkg@1.2.3"]  # still 1.2.3
         assert "1.3.0" in result and "KITSUNE_REPIN" in result
 
+    @pytest.mark.usefixtures("sandbox_off")
     async def test_repin_env_upgrades(self, monkeypatch):
         await self._mount(_npm_srv("1.2.3"), monkeypatch)
         monkeypatch.setenv("KITSUNE_REPIN", "1")
@@ -237,6 +240,7 @@ class TestShapeshiftPinning:
         assert captured[0] == ["npx", "-y", "some-pkg@1.3.0"]
         assert pins.get_pin("some-pkg")["version"] == "1.3.0"
 
+    @pytest.mark.usefixtures("sandbox_off")
     async def test_pinned_version_flows_into_sandbox(self, monkeypatch):
         await self._mount(_npm_srv("1.2.3"), monkeypatch)  # pin 1.2.3
         from kitsune_mcp.tools import _state, shapeshift

@@ -34,7 +34,7 @@
 | **Turn any API into a power** | *"Make a tool for POST https://api.example.com/summarize."* | `craft()`: live at once, kept across restarts. |
 | **Cast off the form** | *"Drop it."* | `shapeshift()`: tools gone, session stays. |
 
-`bench()` and `craft()` come with `KITSUNE_TOOLS=all`. The cage needs Docker; without it, community code runs uncaged, with a warning.
+`bench()` and `craft()` come with `KITSUNE_TOOLS=all`. The cage needs Docker; without it, Kitsune refuses to start community code until you opt out (`sandbox=False` or `KITSUNE_SANDBOX=off`).
 
 ## Try it in a minute
 
@@ -122,7 +122,7 @@ claude mcp add -s user kitsune -- uvx kitsune-mcp
 
 Also on PyPI (`pip install kitsune-mcp`, then `"command": "kitsune-mcp"`) and npm (`npx kitsune-mcp`, delegates to `uvx`).
 
-**Requirements:** Python 3.12+ · [uv](https://github.com/astral-sh/uv) · `node`/`npx` for npm-based servers · Docker optional: not used for hot-reload, only to cage community servers when installed.
+**Requirements:** Python 3.12+ · [uv](https://github.com/astral-sh/uv) · `node`/`npx` for npm-based servers · Docker optional: not used for hot-reload, only to cage community servers. Without it, community servers need an explicit opt-out.
 
 ## Examples
 
@@ -139,7 +139,7 @@ shapeshift()  # drop it, session stays up
 
 ```python
 search("pdf", registry="glama")
-shapeshift("mcp-pdf-tools", confirm=True)  # npm/PyPI run in hardened Docker when available
+shapeshift("mcp-pdf-tools", confirm=True)  # npm/PyPI run in hardened Docker
 call("extract_text", arguments={"path": "report.pdf"})
 shapeshift()
 ```
@@ -207,7 +207,7 @@ Reaching thousands of community servers only works if unknown code can be contai
 ### Community code
 
 - **Consent first.** npm, PyPI and GitHub sources need `confirm=True`, including GitHub installs found through other registries. The model can set that flag itself, so real approval belongs in your client's tool-approval UI.
-- **Docker cage by default** when Docker is installed: no host filesystem, read-only root, `--cap-drop ALL`, `no-new-privileges`, memory and PID limits. Credentials are passed by name, never in argv. Network stays on, so packages can install.
+- **Docker cage by default**, fail-closed (no Docker → refused until you opt out): no host filesystem, read-only root, `--cap-drop ALL`, `no-new-privileges`, memory and PID limits. Credentials are passed by name, never in argv. Network stays on, so packages can install.
 - **Version pins (TOFU).** A later malicious publish doesn't silently replace a version you already ran.
 - **`connect()` is for your own code.** It runs the command it is given, as your user, with no consent gate and no cage. Approve `connect` calls in your client.
 
