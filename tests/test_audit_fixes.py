@@ -366,6 +366,7 @@ class TestQualityScorer:
 
 
 class TestRunTool:
+    @pytest.mark.usefixtures("sandbox_off")
     @pytest.mark.asyncio
     async def test_run_npx_package(self):
         async def fake_execute(tool, args, config):
@@ -384,10 +385,11 @@ class TestRunTool:
 
             result = await run("some-mcp-package", "do_thing", {"x": "val"})
 
-        # Docker forced absent → runs uncaged, argv unchanged, nudge note appended.
+        # Docker forced absent + KITSUNE_SANDBOX=off → runs uncaged, argv unchanged.
         assert result.startswith("tool result")
         MockT.assert_called_once_with(["npx", "-y", "some-mcp-package"])
 
+    @pytest.mark.usefixtures("sandbox_off")
     @pytest.mark.asyncio
     async def test_run_uvx_package(self):
         async def fake_execute(tool, args, config):
@@ -406,7 +408,7 @@ class TestRunTool:
 
             result = await run("uvx:my-python-mcp", "analyze", {})
 
-        # Docker forced absent → runs uncaged, argv unchanged, nudge note appended.
+        # Docker forced absent + KITSUNE_SANDBOX=off → runs uncaged, argv unchanged.
         assert result.startswith("uvx result")
         MockT.assert_called_once_with(["uvx", "my-python-mcp"])
 

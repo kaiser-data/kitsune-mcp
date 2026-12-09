@@ -12,6 +12,8 @@ import os
 import re
 import shutil
 
+from mcp.server.mcpserver.exceptions import ToolError
+
 from kitsune_mcp.constants import (
     MAX_RESOURCE_DOCS,
     RESOURCE_PRIORITY_KEYWORDS,
@@ -360,7 +362,7 @@ def _sandbox_for_mount(sandbox: bool | None, source: str) -> bool:
               KITSUNE_SANDBOX=off disables the default cage.
 
     Docker availability is NOT checked here (this is pure policy) — the caller
-    decides hard-fail vs best-effort-uncaged when the daemon is missing.
+    refuses when the daemon is missing (fail-closed).
     """
     if sandbox is True:
         return True
@@ -369,30 +371,42 @@ def _sandbox_for_mount(sandbox: bool | None, source: str) -> bool:
     return _sandbox_default_for_exec(False, source)
 
 
-# Nudge appended when a sandbox was wanted but Docker isn't on PATH. The server
-# still runs (uncaged) — the exec paths never hard-fail on a missing daemon,
-# unlike shapeshift(sandbox=True), which the user asked for explicitly.
-_UNCAGED_NOTE = (
-    "\n⚠️  Ran uncaged — Docker not found on PATH. "
-    "Install Docker to sandbox community/untrusted servers."
-)
+class SandboxUnavailable(ToolError):
+    """Policy wants a Docker cage for this launch, but Docker is not on PATH.
+
+    Fail-closed: a low-trust / unknown-source server is never run uncaged just
+    because the daemon is missing. A ToolError, so a call site that doesn't
+    catch it still reaches the client as isError=true with the message below.
+    """
+
+
+def sandbox_refusal(server_id: str, *, verb: str = "shapeshift") -> str:
+    """Message for a refused launch: why, and the two explicit opt-outs."""
+    return (
+        f"❌ '{server_id}' is community/unverified code and Kitsune runs it in a Docker "
+        f"sandbox, but Docker is not available on PATH. Nothing was started.\n"
+        f"Options:\n"
+        f"  • Install or start Docker, then retry\n"
+        f'  • Run this server uncaged: {verb}("{server_id}", confirm=True, sandbox=False)\n'
+        f"  • Turn the default sandbox off for the session: set KITSUNE_SANDBOX=off"
+    )
 
 
 def sandboxed_stdio_transport(cmd: list[str], srv, explicit: bool = False):
     """Return (transport, note) for an ad-hoc local stdio launch (run()).
 
-    Wraps `cmd` in the hardened Docker profile when policy wants a sandbox AND
-    Docker is on PATH AND `cmd` is an npx/uvx launch; otherwise runs it as-is.
-    Used by run(), which builds its own argv and has no registry transport.
+    Wraps `cmd` in the hardened Docker profile when policy wants a sandbox and
+    `cmd` is an npx/uvx launch; raises SandboxUnavailable if Docker is missing
+    then. Otherwise runs it as-is. Used by run(), which builds its own argv and
+    has no registry transport.
     """
     source = getattr(srv, "source", "") or ""
-    note = ""
     if cmd and cmd[0] in ("npx", "uvx") and _sandbox_default_for_exec(explicit, source):
-        if shutil.which("docker"):
-            cmd = sandbox_wrap_cmd(cmd, env_names=_sandbox_env_names(srv))
-        else:
-            note = _UNCAGED_NOTE
-    return PersistentStdioTransport(cmd), note
+        if not shutil.which("docker"):
+            pkg = cmd[-1] if cmd else ""
+            raise SandboxUnavailable(sandbox_refusal(pkg))
+        cmd = sandbox_wrap_cmd(cmd, env_names=_sandbox_env_names(srv))
+    return PersistentStdioTransport(cmd), ""
 
 
 def _launch_source(srv) -> str:
@@ -425,9 +439,9 @@ def transport_for_exec(server_id: str, srv, explicit_sandbox: bool = False):
 
     HTTP/WS/OAuth and `docker:` servers route through `_get_transport` unchanged
     (nothing runs locally, so there is nothing to cage). For a local stdio server
-    the launch is Docker-wrapped only when policy wants a cage AND Docker is on
-    PATH AND the launch is npx/uvx; every other case delegates to `_get_transport`
-    (uncaged) — with a nudge note when a cage was wanted but Docker was missing.
+    the launch is Docker-wrapped when policy wants a cage and the launch is
+    npx/uvx — and refused (SandboxUnavailable) if Docker is missing then. Every
+    other case delegates to `_get_transport` unchanged.
     """
     if server_id.startswith(("http://", "https://", "ws://", "wss://", "docker:")):
         return _get_transport(server_id, srv), ""
@@ -436,10 +450,10 @@ def transport_for_exec(server_id: str, srv, explicit_sandbox: bool = False):
     source = _launch_source(srv)
     cmd = getattr(srv, "install_cmd", None) or _infer_install_cmd(server_id)
     if cmd and cmd[0] in ("npx", "uvx") and _sandbox_default_for_exec(explicit_sandbox, source):
-        if shutil.which("docker"):
-            wrapped = sandbox_wrap_cmd(cmd, env_names=_sandbox_env_names(srv))
-            return PersistentStdioTransport(wrapped), ""
-        return _get_transport(server_id, srv), _UNCAGED_NOTE
+        if not shutil.which("docker"):
+            raise SandboxUnavailable(sandbox_refusal(server_id))
+        wrapped = sandbox_wrap_cmd(cmd, env_names=_sandbox_env_names(srv))
+        return PersistentStdioTransport(wrapped), ""
     return _get_transport(server_id, srv), ""
 
 

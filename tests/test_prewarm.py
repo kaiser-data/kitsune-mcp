@@ -116,6 +116,7 @@ class TestPrewarm:
         assert _process_pool == {}
         assert "confirm=True" in out
 
+    @pytest.mark.usefixtures("sandbox_off")
     @pytest.mark.asyncio
     async def test_community_source_confirm_proceeds(self):
         from kitsune_mcp.registry import _registry
@@ -241,6 +242,26 @@ class TestPrewarm:
 
         assert captured[0][0] == "docker"
         assert "Prewarmed" in out
+
+    @pytest.mark.asyncio
+    async def test_community_prewarm_refused_without_docker(self, monkeypatch):
+        """Fail-closed: default cage + no Docker → refuse, start nothing."""
+        from kitsune_mcp.registry import _registry
+        from kitsune_mcp.tools import _state
+        from kitsune_mcp.tools.shapeshift import prewarm
+
+        monkeypatch.delenv("KITSUNE_SANDBOX", raising=False)
+        factory = MagicMock()
+        with (
+            patch.object(_registry, "get_server", AsyncMock(return_value=_srv(source="npm"))),
+            patch.object(_state, "PersistentStdioTransport", factory),
+            patch("kitsune_mcp.tools.shapeshift.shutil.which", return_value=None),
+        ):
+            out = await prewarm("mcp-server-time", confirm=True)
+
+        assert out.startswith("❌"), out
+        assert 'prewarm("mcp-server-time", confirm=True, sandbox=False)' in out
+        factory.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_community_prewarm_sandbox_false_opts_out(self, monkeypatch):

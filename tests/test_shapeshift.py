@@ -4,6 +4,8 @@ import inspect
 import os
 import sys
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from server import _BASE_TOOL_NAMES, StdioTransport, _make_proxy
@@ -228,6 +230,7 @@ class TestCollisionDetection:
 class TestMorphUsesPersistentTransport:
     """shapeshift() for stdio servers must use PersistentStdioTransport so processes are pooled."""
 
+    @pytest.mark.usefixtures("sandbox_off")
     async def test_list_tools_called_on_persistent_transport(self):
         """_register_proxy_tools receives a PersistentStdioTransport, not StdioTransport."""
         from unittest.mock import AsyncMock, MagicMock, patch
@@ -562,6 +565,7 @@ class TestDoShedAll:
 class TestMorphRegistersAll:
     """shapeshift() should register resources+prompts when transport supports them."""
 
+    @pytest.mark.usefixtures("sandbox_off")
     async def test_resources_registered_for_stdio_transport(self):
         """shapeshift() calls _register_proxy_resources when transport has list_resources."""
         from unittest.mock import AsyncMock, MagicMock, patch
@@ -656,6 +660,7 @@ class TestMorphRegistersAll:
         mock_rr.assert_not_called()
         mock_rp.assert_not_called()
 
+    @pytest.mark.usefixtures("sandbox_off")
     async def test_graceful_on_list_resources_exception(self):
         """shapeshift() succeeds even if list_resources raises."""
         from unittest.mock import AsyncMock, MagicMock, patch

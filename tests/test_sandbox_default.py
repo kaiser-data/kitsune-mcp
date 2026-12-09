@@ -3,10 +3,11 @@
 shapeshift() gates + optionally sandboxes local servers, but the "magic" exec
 paths — auto() (model picks the server), call() ad-hoc, and run() — used to spawn
 community npx/uvx processes uncaged. These paths now default to the hardened
-Docker cage for low-trust / unknown-source local servers, BEST-EFFORT:
+Docker cage for low-trust / unknown-source local servers, FAIL-CLOSED:
 
 - Docker present → wrap the launch in `docker run` automatically.
-- Docker absent  → run uncaged and return a nudge note (never hard-fail).
+- Docker absent  → refuse (SandboxUnavailable, a ToolError) and name the
+  opt-outs: shapeshift(..., sandbox=False) or KITSUNE_SANDBOX=off.
 - High-trust registry sources (official/absorbed/registries) are NOT caged
   by default; an explicit KITSUNE_SANDBOX policy still applies on top.
 """
@@ -163,16 +164,35 @@ class TestSandboxedStdioTransport:
         assert captured[0][:2] == ["docker", "run"]
         assert note == ""
 
-    def test_runs_uncaged_with_note_when_docker_absent(self, monkeypatch):
+    def test_refuses_when_docker_absent(self, monkeypatch):
         from kitsune_mcp.tools import _state
 
         monkeypatch.delenv("KITSUNE_SANDBOX", raising=False)
         _docker(False, monkeypatch)
         captured = _capture_transports(monkeypatch)
-        _t, note = _state.sandboxed_stdio_transport(["npx", "-y", "pkg@1.0.0"], _srv(source="npm"))
-        assert captured[0] == ["npx", "-y", "pkg@1.0.0"]  # NOT wrapped
-        assert "uncaged" in note.lower()
-        assert "docker" in note.lower()
+        with pytest.raises(_state.SandboxUnavailable) as exc:
+            _state.sandboxed_stdio_transport(["npx", "-y", "pkg@1.0.0"], _srv(source="npm"))
+        assert captured == []  # nothing was launched
+        msg = str(exc.value)
+        assert "Docker" in msg
+        assert "KITSUNE_SANDBOX=off" in msg
+
+    def test_off_policy_runs_uncaged_without_docker(self, monkeypatch):
+        from kitsune_mcp.tools import _state
+
+        monkeypatch.setenv("KITSUNE_SANDBOX", "off")
+        _docker(False, monkeypatch)
+        captured = _capture_transports(monkeypatch)
+        _t, note = _state.sandboxed_stdio_transport(["npx", "-y", "pkg"], _srv(source="npm"))
+        assert captured[0] == ["npx", "-y", "pkg"]
+        assert note == ""
+
+    def test_refusal_is_a_tool_error(self):
+        from mcp.server.mcpserver.exceptions import ToolError
+
+        from kitsune_mcp.tools import _state
+
+        assert issubclass(_state.SandboxUnavailable, ToolError)
 
     def test_trusted_source_not_wrapped_even_with_docker(self, monkeypatch):
         from kitsune_mcp.tools import _state
@@ -227,6 +247,25 @@ class TestTransportForExec:
         assert captured[0][:2] == ["docker", "run"]
         assert note == ""
 
+    def test_stdio_community_server_refused_without_docker(self, monkeypatch):
+        from kitsune_mcp.tools import _state
+
+        monkeypatch.delenv("KITSUNE_SANDBOX", raising=False)
+        _docker(False, monkeypatch)
+        captured = _capture_transports(monkeypatch)
+        with pytest.raises(_state.SandboxUnavailable) as exc:
+            _state.transport_for_exec("some-pkg", _srv(source="npm"))
+        assert captured == []
+        assert 'shapeshift("some-pkg", confirm=True, sandbox=False)' in str(exc.value)
+
+    def test_trusted_source_runs_without_docker(self, monkeypatch):
+        from kitsune_mcp.tools import _state
+
+        monkeypatch.delenv("KITSUNE_SANDBOX", raising=False)
+        _docker(False, monkeypatch)
+        _t, note = _state.transport_for_exec("some-pkg", _srv(source="official"))
+        assert note == ""
+
     def test_unknown_package_defaults_to_npx_and_sandboxes(self, monkeypatch):
         from kitsune_mcp.tools import _state
 
@@ -256,7 +295,7 @@ class TestRunSandboxesByDefault:
         assert captured[0][:2] == ["docker", "run"]
 
     @pytest.mark.asyncio
-    async def test_run_uncaged_note_when_docker_absent(self, monkeypatch):
+    async def test_run_refused_when_docker_absent(self, monkeypatch):
         from kitsune_mcp.tools import _state
         from kitsune_mcp.tools import exec as exec_mod
 
@@ -264,9 +303,76 @@ class TestRunSandboxesByDefault:
         _docker(False, monkeypatch)
         captured = _capture_transports(monkeypatch)
         monkeypatch.setattr(_state, "_track_call", lambda *a, **k: None)
-        result = await exec_mod.run("some-pkg", "ping", {})
-        assert captured[0] == ["npx", "-y", "some-pkg"]
-        assert "uncaged" in result.lower()
+        with pytest.raises(_state.SandboxUnavailable):
+            await exec_mod.run("some-pkg", "ping", {})
+        assert captured == []
+
+
+# ---------------------------------------------------------------------------
+# Fail-closed on every exec path: no Docker + cage wanted → nothing launches.
+# ---------------------------------------------------------------------------
+class TestFailClosedEntryPoints:
+    def _registry(self, monkeypatch, srv):
+        from kitsune_mcp.tools import _state
+
+        reg = MagicMock()
+        reg.get_server = AsyncMock(return_value=srv)
+        monkeypatch.setattr(_state, "_registry", reg)
+
+    @pytest.fixture(autouse=True)
+    def _setup(self, monkeypatch):
+        from kitsune_mcp.tools import _state
+
+        monkeypatch.delenv("KITSUNE_SANDBOX", raising=False)
+        _docker(False, monkeypatch)
+        monkeypatch.setattr(_state, "_track_call", lambda *a, **k: None)
+        self.captured = _capture_transports(monkeypatch)
+        self._registry(monkeypatch, _srv())
+
+    @pytest.mark.asyncio
+    async def test_call_refused(self, monkeypatch):
+        from kitsune_mcp.tools import _state
+        from kitsune_mcp.tools import exec as exec_mod
+
+        monkeypatch.setattr(exec_mod, "guard_call", AsyncMock(return_value=None))
+        with pytest.raises(_state.SandboxUnavailable):
+            await exec_mod.call("ping", server_id="some-pkg", arguments={})
+        assert self.captured == []
+
+    @pytest.mark.asyncio
+    async def test_auto_discovery_refused_not_swallowed(self):
+        from kitsune_mcp.tools import _state, onboarding
+
+        with pytest.raises(_state.SandboxUnavailable):
+            await onboarding.auto("do something", server_hint="some-pkg")
+        assert self.captured == []
+
+    @pytest.mark.asyncio
+    async def test_test_tool_refused(self):
+        from kitsune_mcp.tools import _state
+        from kitsune_mcp.tools import exec as exec_mod
+
+        with pytest.raises(_state.SandboxUnavailable):
+            await exec_mod.test("some-pkg")
+        assert self.captured == []
+
+    @pytest.mark.asyncio
+    async def test_bench_refused(self):
+        from kitsune_mcp.tools import _state
+        from kitsune_mcp.tools import exec as exec_mod
+
+        with pytest.raises(_state.SandboxUnavailable):
+            await exec_mod.bench("some-pkg", "ping", {})
+        assert self.captured == []
+
+    @pytest.mark.asyncio
+    async def test_off_policy_lets_call_run(self, monkeypatch):
+        from kitsune_mcp.tools import exec as exec_mod
+
+        monkeypatch.setenv("KITSUNE_SANDBOX", "off")
+        monkeypatch.setattr(exec_mod, "guard_call", AsyncMock(return_value=None))
+        await exec_mod.call("ping", server_id="some-pkg", arguments={})
+        assert self.captured and self.captured[0][0] == "npx"
 
 
 # ---------------------------------------------------------------------------

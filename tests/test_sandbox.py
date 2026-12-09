@@ -267,14 +267,24 @@ class TestShapeshiftSandbox:
         assert result.startswith("Shapeshifted"), result
         assert captured[0] == ["npx", "-y", "some-pkg@1.2.3"]
 
-    async def test_default_cage_best_effort_uncaged_without_docker(self, monkeypatch):
-        """Default cage (sandbox=None) is best-effort: no Docker → runs uncaged
-        with a nudge note, never hard-fails (unlike explicit sandbox=True)."""
+    async def test_default_cage_fails_closed_without_docker(self, monkeypatch):
+        """Default cage (sandbox=None) fails closed: no Docker → refuse, launch
+        nothing, and name the explicit opt-outs."""
         monkeypatch.delenv("KITSUNE_SANDBOX", raising=False)
         result, captured = await self._mount(_srv(), monkeypatch, docker=None, confirm=True)
+        assert result.startswith("❌"), result
+        assert not captured  # no process was launched
+        assert "sandbox=False" in result
+        assert "KITSUNE_SANDBOX=off" in result
+
+    async def test_default_cage_opt_out_runs_without_docker(self, monkeypatch):
+        """sandbox=False is the per-server opt-out when Docker is missing."""
+        monkeypatch.delenv("KITSUNE_SANDBOX", raising=False)
+        result, captured = await self._mount(
+            _srv(), monkeypatch, docker=None, confirm=True, sandbox=False
+        )
         assert result.startswith("Shapeshifted"), result
-        assert captured[0] == ["npx", "-y", "some-pkg@1.2.3"]  # uncaged
-        assert "uncaged" in result.lower()
+        assert captured[0] == ["npx", "-y", "some-pkg@1.2.3"]
 
     async def test_sandbox_off_disables_default_cage(self, monkeypatch):
         """KITSUNE_SANDBOX=off is the session-wide escape hatch."""

@@ -115,6 +115,7 @@ class TestAutoKeys:
 
 
 class TestAutoServerPick:
+    @pytest.mark.usefixtures("sandbox_off")
     async def test_unknown_server_hint_is_used_verbatim(self):
         result, calls = await _auto([], task="x", tool_name="t", server_hint="nowhere")
         assert calls == [("nowhere", "t", {})]
