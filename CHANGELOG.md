@@ -6,6 +6,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+---
+
+## [0.28.0] — 2026-12-09
+
 ### Changed (breaking)
 - **The default Docker cage now fails closed.** When policy wants a cage (a community `npm`/`pypi`/`github` or unknown-source server launched with npx/uvx) and Docker is not on `PATH`, `shapeshift()`, `prewarm()`, `call()`, `auto()`, `run()`, `test()` and `bench()` refuse and start nothing. Before, they ran the server uncaged and appended a warning. The refusal names the opt-outs: `shapeshift(id, confirm=True, sandbox=False)` for one server, `KITSUNE_SANDBOX=off` for the session. Unchanged: trusted registry sources, your own `connect()` servers, remote and `docker:` servers, and explicit `sandbox=True` (already refused without Docker).
 
