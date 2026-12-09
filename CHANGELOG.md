@@ -6,6 +6,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+---
+
+## [0.28.1] — 2026-12-09
+
 ### Fixed
 - A remote MCP server could make a call fail with `RecursionError` by sending JSON nested deeper than the interpreter stack (HTTP, SSE, WebSocket and stdio replies). Such a payload is now skipped like any other unparseable message. Found by the new fuzz harness.
 - `key()`/`auth()` accepted an env var name with a trailing newline (`"KEY\n"`): the name check used `re.match` with `$`, which matches before a final `\n`. It wrote a broken line to `~/.kitsune/.env`; it could not add a second variable. The check now uses `fullmatch`.
