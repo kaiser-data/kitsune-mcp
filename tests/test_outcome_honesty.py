@@ -7,7 +7,7 @@ that happens to reuse our id is not the result of our call.
 import asyncio
 import json
 import time
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import respx
@@ -50,6 +50,19 @@ class TestReaderAcceptsOnlyResponses:
         )
         msg = await _read_stdio_response(reader, 3, timeout=1)
         assert msg is not None and "result" in msg and "method" not in msg
+
+    async def test_deeply_nested_line_is_skipped_not_raised(self):
+        """A server line nested past the recursion limit must not crash the read."""
+        good = (json.dumps({"jsonrpc": "2.0", "id": 3, "result": {}}) + "\n").encode()
+        lines = iter([b"[" * 100_000 + b"\n", good])
+
+        async def readline():
+            return next(lines, b"")
+
+        reader = MagicMock()
+        reader.readline = readline
+        msg = await _read_stdio_response(reader, 3, timeout=1)
+        assert msg == {"jsonrpc": "2.0", "id": 3, "result": {}}
 
     async def test_message_without_result_or_error_is_skipped(self):
         reader = make_stdout_with_responses(

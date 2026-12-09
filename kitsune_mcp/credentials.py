@@ -169,7 +169,9 @@ _ENV_VALUE_FORBIDDEN = ("\n", "\r", "\x00")
 
 def invalid_env_entry(name: str, value: str) -> str | None:
     """Return why name=value can't be stored safely, or None if it can."""
-    if not _ENV_NAME_RE.match(name):
+    # fullmatch: with match(), `$` also matches before a trailing newline,
+    # so "KEY\n" passed and wrote a broken line to .env.
+    if not _ENV_NAME_RE.fullmatch(name):
         return f"'{name}' is not a valid environment variable name"
     if any(ch in value for ch in _ENV_VALUE_FORBIDDEN):
         return "the value contains a line break or NUL character"
