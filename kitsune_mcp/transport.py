@@ -409,7 +409,7 @@ async def _read_stdio_response(
             return None
         try:
             msg = json.loads(line.decode().strip())
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
             continue
         # Only a response answers our request. A server-to-client request
         # (sampling, roots, elicitation) carries `method` and may reuse our id.
@@ -469,7 +469,9 @@ def _json_messages(data: str) -> list[dict]:
     """JSON-RPC messages in one payload: a single object or a batch array."""
     try:
         parsed = json.loads(data)
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, RecursionError):
+        # RecursionError: a server can send JSON nested deeper than the
+        # interpreter stack (found by tests/fuzz/fuzz_rpc_parser.py).
         return []
     if isinstance(parsed, dict):
         return [parsed]

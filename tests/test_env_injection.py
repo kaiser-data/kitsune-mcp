@@ -26,7 +26,8 @@ def test_save_to_env_rejects_line_breaking_values(tmp_path, monkeypatch, value):
 
 
 @pytest.mark.parametrize(
-    "name", ["BAD NAME", "BAD=NAME", "1STARTS_WITH_DIGIT", "", "X\nKITSUNE_SANDBOX"]
+    "name",
+    ["BAD NAME", "BAD=NAME", "1STARTS_WITH_DIGIT", "", "X\nKITSUNE_SANDBOX", "SOME_KEY\n"],
 )
 def test_save_to_env_rejects_invalid_names(tmp_path, name):
     env_file = tmp_path / ".env"

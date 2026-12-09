@@ -1,0 +1,67 @@
+name: Fuzz
+
+# Coverage-guided fuzzing with atheris (libFuzzer for Python) of the parsers
+# and validators that see untrusted input. The same property checks also run
+# under plain pytest (tests/test_fuzz_targets.py) on every platform.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "kitsune_mcp/**"
+      - "tests/fuzz/**"
+      - ".github/workflows/fuzz.yml"
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 5 * * 3"  # Wednesdays, 05:41 UTC: longer run
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [fuzz_url_guard, fuzz_env_entry, fuzz_rpc_parser]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+
+      - name: Install
+        run: |
+          uv sync --locked --python 3.12
+          uv pip install --require-hashes -r tests/fuzz/requirements.txt
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+
+      - name: Fuzz ${{ matrix.target }}
+        env:
+          TARGET: ${{ matrix.target }}
+          SECONDS_BUDGET: ${{ github.event_name == 'schedule' && '600' || '60' }}
+        run: |
+          mkdir -p crashes
+          python "tests/fuzz/${TARGET}.py" \
+            -max_total_time="${SECONDS_BUDGET}" \
+            -artifact_prefix=crashes/ \
+            -rss_limit_mb=2048
+
+      - name: Upload crash inputs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crashes-${{ matrix.target }}
+          path: crashes/
+          if-no-files-found: ignore
