@@ -6,6 +6,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- `test()` on a registry server could score **110/100** in full mode (60 points of static checks plus up to 50 for live calls), and a flawless server topped out at **60/100 (Fair)** in basic mode. The static checks are now scaled to the whole score in basic mode and to half of it in full mode, where live calls (share of tools that answered) make up the other half — the same split as `test()` on a `connect()`ed server.
+
 ---
 
 ## [0.28.1] — 2026-12-09
