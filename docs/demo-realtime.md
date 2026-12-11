@@ -12,7 +12,7 @@ screen, and the exact trust/error strings match Kitsune's real messages. Times
 are for a screen recording; trim to taste.
 
 > **Setup for the whole demo.** Every call below runs on the **default install** —
-> the MCP REPL trio (`connect`, `release`, `reload`) now ships in the lean profile,
+> the dev loop trio (`connect`, `release`, `reload`) now ships in the lean profile,
 > so no `KITSUNE_TOOLS=all` is needed. One config entry:
 >
 > ```json
@@ -23,7 +23,7 @@ are for a screen recording; trim to taste.
 
 ## Act 1
 
-### Real-time MCP development — the MCP REPL (≈ 45 s)
+### Real-time MCP development — the dev loop (≈ 45 s)
 
 **The pain we're killing:** every edit to a work-in-progress MCP server normally
 needs a client restart to take effect. Restart → lose session → re-establish
@@ -81,7 +81,7 @@ call("summarize", arguments={"url": "https://example.com"})
 ```
 
 **TITLE CARD:** *Edit → reload → test. Same session. Zero restarts.*
-*That's an MCP REPL.*
+*That's the dev loop.*
 
 ---
 
@@ -215,7 +215,7 @@ pip install kitsune-mcp
 
 **VOICEOVER:** *"Tool Search made your configured servers cheap. Kitsune makes
 every server you *didn't* configure reachable — built live and run on demand,
-with guardrails you understand. One config entry. No restarts."*
+with guardrails you understand. One config entry. No client restarts."*
 
 ---
 

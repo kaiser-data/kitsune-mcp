@@ -49,7 +49,7 @@ okta_users = call(
     },
 )
 # → 47 users — structured list of {email, status, lastLogin}
-shiftback()
+shapeshift()
 
 # 2. Pull AWS IAM users with the "ProdWrite" managed policy attached.
 shapeshift("aws-mcp", tools=["list_entities_for_policy"])
@@ -60,7 +60,7 @@ iam_users = call(
     },
 )
 # → 31 users with the policy directly or via group
-shiftback()
+shapeshift()
 
 # 3. Pull GitHub members of the "infra" team with admin rights.
 shapeshift("github-mcp", tools=["list_team_members"])
@@ -73,7 +73,7 @@ gh_admins = call(
     },
 )
 # → 18 maintainers
-shiftback()
+shapeshift()
 
 # 4. Roll up — done locally, no MCP server needed.
 # Build a CSV of: email, in_okta, in_iam, in_github, last_login,
@@ -83,7 +83,7 @@ shiftback()
 # No re-parsing of CLI output, no field-name guessing.
 ```
 
-Three shapeshifts, three calls, three shiftbacks. Final step is pure local
+Three shapeshifts, three calls, three unmounts. Final step is pure local
 analysis — the model already has the data.
 
 ## Token receipts

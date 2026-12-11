@@ -6,10 +6,11 @@ hide:
   - toc
 ---
 
-## The loop
+## The dev loop
 
 Your agent edits an MCP tool, but the client still runs the old code.
-Kitsune makes the restart a tool call, so the agent tests its own fix.
+Kitsune makes the server restart a tool call, so the agent tests its own fix
+and the client picks up the new schema.
 
 <ol class="ks-loop" markdown>
 <li markdown>**Call.** Berlin: 59°C. Wrong.</li>
@@ -25,9 +26,9 @@ Kitsune makes the restart a tool call, so the agent tests its own fix.
 <div class="ks-uses" markdown>
 
 <div markdown>
-### Hot-reload your server
+### Run the dev loop
 
-`connect`, edit, `reload`, call. No restarts.
+`connect`, edit, `reload`, call. The server restarts, the client doesn't.
 
 [Tutorial](hot-reload.md)
 </div>
@@ -43,7 +44,7 @@ Community servers from 6 registries. Mount one tool, use it, drop it.
 <div markdown>
 ### Run community code safely
 
-npm and PyPI packages run in a locked-down Docker container when Docker is installed. Optional: hot-reload of your own server never needs it.
+npm and PyPI packages run in a locked-down Docker container when Docker is installed. Optional: the dev loop for your own server never needs it.
 
 [Safety](safety.md)
 </div>
@@ -57,5 +58,6 @@ npm and PyPI packages run in a locked-down Docker container when Docker is insta
   already keep configured servers cheap; without deferral Kitsune itself costs ~1,900 per turn.
 - you need sub-second first calls. A cold mount takes 1–15 s.
 
-Works with Claude Code, Claude Desktop, Cursor, Windsurf, Cline, Zed and
-[other clients](compatibility.md).
+Runs in any MCP client. New tools appear natively in clients that refresh
+their tool list (tested: Claude Code, Claude Desktop); elsewhere `call()`
+reaches them. See [compatibility](compatibility.md).

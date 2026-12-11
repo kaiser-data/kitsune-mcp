@@ -14,7 +14,7 @@ DNA traits:
 - **Surgical** — read tools always available, write tools mounted on demand
 - **High accuracy stakes** — destructive operations
 - **Security boundary** — capability separation enforced at runtime
-- (Time-bounded comes for free — the write window auto-closes on `shiftback()`.)
+- (Time-bounded comes for free — the write window auto-closes on `shapeshift()`.)
 
 ## The failure mode — prompt-only gating
 
@@ -100,8 +100,12 @@ and the model can call any of them at any time.
 
 ## What this scenario demonstrates
 
-1. **Schema-level capability enforcement.** Tools that aren't mounted cannot
-   be called. Period. No prompt-injection bypass, no model overconfidence.
+1. **Schema-level capability narrowing.** Tools that aren't mounted aren't in
+   the model's tool list, so it can't pick them by accident. This is not a
+   security boundary: Kitsune's own `shapeshift` and `call` stay available, so
+   an agent (or a prompt injection) can mount the write tool itself. To
+   enforce it, add a `deny` or `ask` rule for the write tool in
+   `~/.kitsune/policy.json`, which checks every downstream call.
 2. **Authorization is a tool call.** The user's "authorize update" sentence
    triggers an explicit `shapeshift(tools=[...])` — visible in the audit log.
 3. **Time-boxed write capability.** The write tool exists for the duration of

@@ -1,7 +1,8 @@
 site_name: Kitsune MCP
 site_description: >-
-  Let your agent test the MCP server it's building. Hot-reload for MCP servers,
-  plus community servers from 6 registries mid-session, caged in Docker.
+  A dev loop for MCP servers: your agent edits a tool, reloads the server and
+  calls it again in the same session. Plus community servers from 6 registries,
+  caged in Docker.
 site_url: https://kaiser-data.github.io/kitsune-mcp/
 repo_url: https://github.com/kaiser-data/kitsune-mcp
 repo_name: kaiser-data/kitsune-mcp
@@ -90,7 +91,7 @@ nav:
   - Get started:
       - Installation: installation.md
       - Quickstart: quickstart.md
-      - Hot-reload tutorial: hot-reload.md
+      - Dev loop tutorial: hot-reload.md
   - Guides:
       - Agent patterns: agent-patterns.md
       - Configuration: configuration.md

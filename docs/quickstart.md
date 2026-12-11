@@ -1,7 +1,7 @@
 # Quickstart
 
 Use a server you never configured. Building your own? See the
-[hot-reload tutorial](hot-reload.md).
+[dev loop tutorial](hot-reload.md).
 
 ## 1. Install
 
@@ -40,6 +40,6 @@ available. See [safety](safety.md).
 
 ## Next
 
-- [Hot-reload tutorial](hot-reload.md)
+- [Dev loop tutorial](hot-reload.md)
 - [Tools reference](tools.md)
 - [Agent patterns](agent-patterns.md)

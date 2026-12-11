@@ -6,6 +6,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+- **Positioning: "a dev loop for MCP servers".** README, docs home, package descriptions and the MCP Registry entry now lead with the edit → `reload()` → call loop for people building MCP servers; community servers come second. "Hot-reload" and "MCP REPL" become "dev loop" in visible copy (`hot-reload` stays a package keyword, page URLs are unchanged).
+- **Dev loop tutorial** (`docs/hot-reload.md`) gains four recipes beyond the planted bug: change a schema, surface an error message (a plain `ValueError` loses its message under the mcp 2.x SDK; `ToolError` keeps it), tune tool descriptions, work through `test("dev")`.
+- **Plainer, narrower claims.** "No restarts" → "no client restart"; `test()` described as a schema and callability check, not a trust verdict; native tool refresh qualified by client support. Scenario 06 no longer calls unmounted tools a security boundary; scenario 07 no longer advertises an unbuilt private-registry setting; scenario 01 drops unsourced accuracy figures; scenarios use `shapeshift()` instead of `shiftback()`.
+
 ---
 
 ## [0.28.1] — 2026-12-09

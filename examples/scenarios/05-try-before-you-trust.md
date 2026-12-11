@@ -59,13 +59,13 @@ call("upsert", {"collection": "test", "ids": ["a","b"], ...})
 call("query", {"collection": "test", "vector": [...], "top_k": 5})
 
 # 5a. Hate it: uninstall completely.
-shiftback(uninstall=True)
+shapeshift()  # unmount, stop the process, uninstall
 # → Shifted back from 'chroma-local'.
 #   Uninstalled: chroma-local-mcp (npx cache will auto-expire)
 
 # 5b. Love it: leave the cache warm and ship a permanent entry to your
 # real client config from a clean known-good baseline.
-shiftback()  # uses new kill=True default — frees memory, keeps npx cache
+shapeshift("", keep=True)  # unmount, keep the install warm
 ```
 
 Ten minutes of evaluation, zero edits to your real client config, zero
@@ -94,7 +94,7 @@ restarts, and the server is gone afterwards unless you explicitly adopt it.
 - **You've already vetted the server.** If it's known-good, just add it to
   your client config permanently.
 - **You need persistent state across sessions.** Some servers (databases,
-  long-running agents) lose meaningful state on shiftback. Adopt them
+  long-running agents) lose meaningful state on unmount. Adopt them
   permanently or use `connect()` for persistent connections.
 - **You're evaluating to publish reliability claims.** Kitsune's `test()`
   scoring is a starting point but not a substitute for production traffic.

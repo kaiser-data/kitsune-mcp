@@ -96,7 +96,7 @@ call(
 # → ✓ AccessKey AKIAOLDKEY... deleted
 
 # 6. Unmount. The 4 tools disappear from context.
-shiftback()
+shapeshift()
 # → Shifted back from 'aws-mcp'. Released: aws-mcp (PID 71234)
 ```
 
@@ -116,20 +116,10 @@ CLI path, and stays cheap regardless of how big the underlying API is —
 mounting `tools=[a, b, c, d]` costs the same whether the server has 4 tools or
 4,000.
 
-## Accuracy delta
-
-Rough numbers on `aws iam` specifically (sonnet/opus-class models):
-
-- CLI fallback: ~70% first-call success on common verbs, ~30-50% on long-tail.
-- Schema-driven MCP call: ~95%+ across the whole exposed surface.
-
-The Kitsune mount inherits the MCP accuracy without inheriting the always-on
-schema bill.
-
 ## When this pattern is the wrong choice
 
 - **You're going to make 30 IAM calls in a row** (bulk user migration, audit).
-  Just `shapeshift("aws-mcp")` (full mount) and stay there. The shiftback
+  Just `shapeshift("aws-mcp")` (full mount) and stay there. The unmount
   churn doesn't help when the work is bounded by a single domain.
 - **You're in a script / CI pipeline.** Use the AWS CLI with explicit flags;
   no agent in the loop means no hallucination risk to mitigate.
