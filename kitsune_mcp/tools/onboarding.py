@@ -206,7 +206,7 @@ async def _auto_dispatch(task: str, tool_name: str, arguments: dict, server_hint
         if not tools and srv and srv.transport == "stdio":
             # Starting the package to read tools/list already runs its code, so
             # discovery goes through the same cage policy as the call below.
-            discovery_transport, _ = _state.transport_for_exec(server_id, srv)
+            discovery_transport = _state.transport_for_exec(server_id, srv)
             with contextlib.suppress(Exception):
                 tools = await asyncio.wait_for(
                     discovery_transport.list_tools(), timeout=TIMEOUT_STDIO_INIT
@@ -278,12 +278,11 @@ async def _auto_dispatch(task: str, tool_name: str, arguments: dict, server_hint
     # Wall-clock cap of 5s per provider is enforced by transport timeouts already.
     attempted: list[tuple[str, str]] = []
     last_result: str = ""
-    sandbox_note: str = ""
     while True:
         srv = await _state._registry.get_server(server_id)
         # Cage community/unknown local stdio servers best-effort — auto() picked
         # this server, so nobody explicitly vetted it.
-        transport, sandbox_note = _state.transport_for_exec(server_id, srv)
+        transport = _state.transport_for_exec(server_id, srv)
         blocked = await guard_call(server_id, tool_name, arguments)
         if blocked:
             return blocked
@@ -328,7 +327,7 @@ async def _auto_dispatch(task: str, tool_name: str, arguments: dict, server_hint
                 f'Retry with: auto("{task}", server_hint="<id>")'
             )
 
-    return last_result + sandbox_note if sandbox_note else last_result
+    return last_result
 
 
 # An auth failure arrives as a short status line ("Auth failed for X",
