@@ -204,6 +204,10 @@ async def fetch(url: str, intent: str = "") -> str:
     return f"{header}\n\n{result}"
 
 
+# Points available from the static registry checks in test(): 15+5+5+15+10+10.
+_REGISTRY_CHECKS_MAX = 60
+
+
 def _grade(score: int) -> str:
     if score >= 90:
         return "Excellent"
@@ -423,15 +427,21 @@ async def test(server_id: str, level: str = "basic") -> str:
             f"⚠️  Name collisions: {', '.join(collisions)} (0) — will be prefixed on shapeshift()"
         )
 
-    # Check 7: Live tool calls (full mode only, 10 pts per tool, max 5 tools)
+    # The checks above total 60. Scale them to the whole score in basic mode and
+    # to half of it in full mode, where live calls make up the other half, the
+    # same split as test() on a connect()'d server.
+    checks.append(f"Static checks: {score}/{_REGISTRY_CHECKS_MAX}")
     if level == "full" and tools:
-        checks.append("\n--- FULL MODE: live tool calls ---")
+        checks.append("\n--- FULL MODE: live tool calls (half the score) ---")
         resolved_config, _ = _state._resolve_config(srv.credentials, {})
         # Same cage policy as the discovery above — a full test runs the tools.
         transport_obj, _ = _state.transport_for_exec(server_id, srv)
-        ok, _attempted, lines = await _live_calls(server_id, transport_obj, tools, resolved_config)
-        checks.extend(line.replace("callable", "callable (+10)") for line in lines)
-        score += min(50, 10 * ok)
+        ok, attempted, lines = await _live_calls(server_id, transport_obj, tools, resolved_config)
+        checks.extend(lines)
+        call_part = round(50 * ok / attempted) if attempted else 0
+        score = round(score * 50 / _REGISTRY_CHECKS_MAX) + call_part
+    else:
+        score = round(score * 100 / _REGISTRY_CHECKS_MAX)
 
     grade = _grade(score)
 
