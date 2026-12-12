@@ -269,3 +269,140 @@ async def test_name_collision_is_reported_not_hidden():
     finally:
         for n in first:
             kitsune.remove_tool(n)
+
+
+class _LocalRecorder(tp.PersistentStdioTransport):
+    """A local stdio transport with no process: records what would be sent."""
+
+    def __init__(self, result):
+        self.result = result
+        self.calls = []
+
+    async def call_tool(self, tool, args, config):
+        self.calls.append((tool, args))
+        return self.result
+
+
+async def test_paths_are_resolved_for_a_local_uncaged_server(tmp_path):
+    real = tmp_path / "real"
+    real.mkdir()
+    link = tmp_path / "link"
+    link.symlink_to(real)
+    t = _LocalRecorder({"content": []})
+    tool = _make_proxy_tool("s", {"name": "t", "inputSchema": {"type": "object"}}, t, {})
+    await tool.run({"path": str(link), "note": str(link)})
+    # Only path-like keys are resolved; other strings pass through untouched.
+    assert t.calls == [("t", {"path": str(real.resolve()), "note": str(link)})]
+
+
+async def test_missing_path_target_is_left_alone(tmp_path):
+    t = _LocalRecorder({"content": []})
+    tool = _make_proxy_tool("s", {"name": "t", "inputSchema": {"type": "object"}}, t, {})
+    missing = str(tmp_path / "nope" / ".." / "gone")
+    await tool.run({"file_path": missing})
+    assert t.calls == [("t", {"file_path": missing})]
+
+
+def _schema(*props):
+    return {
+        "name": "t",
+        "inputSchema": {"type": "object", "properties": {p: {"type": "string"} for p in props}},
+    }
+
+
+async def test_alias_is_remapped_when_schema_has_the_canonical_name():
+    t = _Recorder({"content": []})
+    tool = _make_proxy_tool("s", _schema("source", "target"), t, {})
+    await tool.run({"from": "a", "to": "b"})
+    assert t.calls == [("t", {"source": "a", "target": "b"})]
+
+
+async def test_alias_never_overwrites_a_key_the_caller_sent():
+    t = _Recorder({"content": []})
+    tool = _make_proxy_tool("s", _schema("source"), t, {})
+    await tool.run({"from": "alias", "source": "explicit"})
+    assert t.calls == [("t", {"from": "alias", "source": "explicit"})]
+
+
+async def test_alias_is_kept_when_schema_declares_it():
+    t = _Recorder({"content": []})
+    tool = _make_proxy_tool("s", _schema("from", "source"), t, {})
+    await tool.run({"from": "a"})
+    assert t.calls == [("t", {"from": "a"})]
+
+
+async def test_alias_without_canonical_in_schema_is_forwarded_as_is():
+    t = _Recorder({"content": []})
+    tool = _make_proxy_tool("s", _schema("query"), t, {})
+    await tool.run({"from": "a"})
+    assert t.calls == [("t", {"from": "a"})]
+
+
+async def test_non_object_schema_falls_back_to_permissive():
+    schema = {"name": "t", "inputSchema": {"type": "array"}}
+    tool = _make_proxy_tool("s", schema, _Recorder({"content": []}), {})
+    assert tool.parameters == {"type": "object"}
+
+
+async def test_guard_block_returns_is_error_and_does_not_call(monkeypatch):
+    import kitsune_mcp.shapeshift as ss
+
+    async def _deny(server_id, tool, args):
+        return "⛔ denied by policy"
+
+    monkeypatch.setattr(ss, "guard_call", _deny)
+    t = _Recorder({"content": []})
+    tool = _make_proxy_tool("s", {"name": "t", "inputSchema": {"type": "object"}}, t, {})
+    r = await tool.run({})
+    assert r.is_error and r.content[0].text == "⛔ denied by policy"
+    assert t.calls == []
+
+
+@pytest.mark.parametrize("is_error", [True, False])
+async def test_malformed_result_is_relayed_as_text(is_error):
+    raw = {"content": "not a list", "isError": is_error}
+    tool = _make_proxy_tool(
+        "s", {"name": "t", "inputSchema": {"type": "object"}}, _Recorder(raw), {}
+    )
+    r = await tool.run({})
+    assert r.is_error is is_error
+    assert len(r.content) == 1 and r.content[0].type == "text"
+
+
+async def test_schema_without_type_gets_object_type_and_keeps_properties():
+    # An MCP 2.x server rejects its own tools/list if any inputSchema lacks
+    # "type", so one such downstream tool used to hide every Kitsune tool.
+    raw = {"properties": {"q": {"type": "string"}}, "required": ["q"]}
+    schema = {"name": "t", "inputSchema": raw}
+    tool = _make_proxy_tool("s", schema, _Recorder({"content": []}), {})
+    assert tool.parameters == {"type": "object", **raw}
+    assert "type" not in raw  # the downstream schema dict is not mutated
+
+
+async def test_tools_list_survives_a_downstream_schema_without_type():
+    from kitsune_mcp.shapeshift import _make_proxy_tool as make
+
+    tool = make(
+        "s",
+        {"name": "typeless_tool", "inputSchema": {"properties": {}}},
+        _Recorder({"content": []}),
+        {},
+    )
+    tools = kitsune._tool_manager._tools
+    tools[tool.name] = tool
+    try:
+        server = kitsune._lowlevel_server
+        async with create_client_server_memory_streams() as (client_streams, server_streams):
+            async with anyio.create_task_group() as tg:
+                tg.start_soon(
+                    lambda: server.run(
+                        server_streams[0], server_streams[1], server.create_initialization_options()
+                    )
+                )
+                async with ClientSession(*client_streams) as c:
+                    await c.initialize()
+                    names = {t.name for t in (await c.list_tools()).tools}
+                tg.cancel_scope.cancel()
+        assert "typeless_tool" in names
+    finally:
+        tools.pop(tool.name, None)

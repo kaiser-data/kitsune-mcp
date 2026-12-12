@@ -159,6 +159,25 @@ class TestExtractContent:
         out = _extract_content(result)
         assert "someKey" in out
 
+    # A server can send anything; extracting text must never raise.
+    def test_string_content_is_returned_as_text(self):
+        assert _extract_content({"content": "plain text"}) == "plain text"
+
+    def test_non_dict_items_are_skipped(self):
+        result = {"content": ["junk", 3, None, {"type": "text", "text": "ok"}]}
+        assert _extract_content(result) == "ok"
+
+    def test_list_without_text_items_falls_back_to_json(self):
+        out = _extract_content({"content": [1, "x"]})
+        assert "1" in out and "x" in out
+
+    def test_non_string_text_is_stringified(self):
+        assert _extract_content({"content": [{"type": "text", "text": 42}]}) == "42"
+
+    def test_non_dict_result_is_stringified(self):
+        assert _extract_content("raw") == "raw"
+        assert _extract_content(None) == "null"
+
 
 class TestSkillPersistence:
     """_load_skills / _save_skills round-trip tests."""

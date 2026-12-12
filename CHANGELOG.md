@@ -6,7 +6,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- `test()` on a registry server could score **110/100** in full mode (60 points of static checks plus up to 50 for live calls), and a flawless server topped out at **60/100 (Fair)** in basic mode. The static checks are now scaled to the whole score in basic mode and to half of it in full mode, where live calls (share of tools that answered) make up the other half — the same split as `test()` on a `connect()`ed server.
+- A server whose `tools/call` result had malformed `content` (a string instead of a list, or list items that aren't objects) made Kitsune raise `AttributeError` instead of relaying the text, both for mounted tools and for `call()`. `_extract_content()` now accepts anything a server sends. Found while adding tests for the tool proxy.
+- **Mounting a server with one tool whose `inputSchema` omits `"type"` hid every Kitsune tool from the client.** The mcp 2.x server validates its own `tools/list` reply and refused it ("Handler returned an invalid result"). Such a schema now gets `"type": "object"` added; its properties and `required` are kept. Found while chasing a test-order failure.
+
 ### Internal
+- Tests for the tool proxy's argument handling (local path resolution, parameter aliases), guard blocks and malformed results: `kitsune_mcp/shapeshift.py` coverage 88% → 95%.
 - `transport_for_exec()` and `sandboxed_stdio_transport()` return just the transport. Their second value, a note about running uncaged, has been empty since the fail-closed cage in 0.28.0; the dead `sandbox_note` plumbing in `call()`, `run()` and `auto()` is gone.
 
 ---
