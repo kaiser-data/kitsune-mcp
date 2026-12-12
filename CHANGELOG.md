@@ -6,6 +6,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- A server whose `tools/call` result had malformed `content` (a string instead of a list, or list items that aren't objects) made Kitsune raise `AttributeError` instead of relaying the text, both for mounted tools and for `call()`. `_extract_content()` now accepts anything a server sends. Found while adding tests for the tool proxy.
+
+### Internal
+- Tests for the tool proxy's argument handling (local path resolution, parameter aliases), guard blocks and malformed results: `kitsune_mcp/shapeshift.py` coverage 88% → 95%.
+
 ---
 
 ## [0.28.1] — 2026-12-09
