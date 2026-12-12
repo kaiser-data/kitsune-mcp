@@ -6,6 +6,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+---
+
+## [0.28.2] — 2026-12-12
+
 ### Changed
 - **Positioning: "a dev loop for MCP servers".** README, docs home, package descriptions and the MCP Registry entry now lead with the edit → `reload()` → call loop for people building MCP servers; community servers come second. "Hot-reload" and "MCP REPL" become "dev loop" in visible copy (`hot-reload` stays a package keyword, page URLs are unchanged).
 - **Dev loop tutorial** (`docs/hot-reload.md`) gains four recipes beyond the planted bug: change a schema, surface an error message (a plain `ValueError` loses its message under the mcp 2.x SDK; `ToolError` keeps it), tune tool descriptions, work through `test("dev")`.
