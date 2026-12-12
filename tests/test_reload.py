@@ -325,7 +325,7 @@ class TestCallOnConnectAlias:
             with patch.object(
                 sys.modules["kitsune_mcp.tools._state"],
                 "transport_for_exec",
-                lambda sid, srv: (MagicMock(execute=AsyncMock(return_value="ok")), ""),
+                lambda sid, srv: MagicMock(execute=AsyncMock(return_value="ok")),
             ):
                 used = await self._call_dev(registry_lookup)
         finally:

@@ -72,8 +72,7 @@ async def test_exec_path_default_wraps_npm_server_in_docker():
         install_cmd=["npx", "-y", "@modelcontextprotocol/server-everything"],
     )
 
-    transport, note = transport_for_exec(srv.id, srv)
-    assert note == ""  # Docker present — no uncaged nudge
+    transport = transport_for_exec(srv.id, srv)
     assert transport.install_cmd[:2] == ["docker", "run"]
 
     tools = await transport.list_tools()

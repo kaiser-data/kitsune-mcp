@@ -418,7 +418,7 @@ async def test_call_tool_is_blocked_before_execute(kitsune_home):
     srv = SimpleNamespace(credentials={}, source="official")
     with (
         patch.object(exec_mod._state._registry, "get_server", AsyncMock(return_value=srv)),
-        patch.object(exec_mod._state, "transport_for_exec", return_value=(transport, "")),
+        patch.object(exec_mod._state, "transport_for_exec", return_value=transport),
     ):
         result = await exec_mod.call("push_files", "github", {"branch": "main"})
     assert "Blocked by Kitsune guard" in result

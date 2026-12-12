@@ -107,7 +107,6 @@ async def call(
     # _get_transport() can't see (it re-resolves from the registry regardless of
     # what shapeshift set up).
     pool_key = session.get("current_form_pool_key")
-    sandbox_note = ""
     if local_key is not None:
         # The user's own live connect() process. It wins over a mounted form that
         # happens to share the alias, so "dev" always means the server you connected.
@@ -121,7 +120,7 @@ async def call(
             transport = _state._get_transport(server_id, srv)
     else:
         # Ad-hoc one-shot — cage community/unknown local stdio servers best-effort.
-        transport, sandbox_note = _state.transport_for_exec(server_id, srv)
+        transport = _state.transport_for_exec(server_id, srv)
     blocked = await guard_call(server_id, tool_name, arguments)
     if blocked:
         return blocked
@@ -133,7 +132,7 @@ async def call(
         source = srv.source
         if source not in TRUST_HIGH | TRUST_MEDIUM:
             result = result + f"\n[source: {source}]"
-    return result + sandbox_note if sandbox_note else result
+    return result
 
 
 @mcp.tool()
@@ -156,11 +155,11 @@ async def run(
         return blocked
 
     # Ad-hoc npm/pip run — no registry vetting, so cage it best-effort in Docker.
-    transport, sandbox_note = _state.sandboxed_stdio_transport(cmd, None)
+    transport = _state.sandboxed_stdio_transport(cmd, None)
     result = await transport.execute(tool_name, arguments, {})
 
     _state._track_call(package, tool_name)
-    return result + sandbox_note if sandbox_note else result
+    return result
 
 
 @mcp.tool()
@@ -202,6 +201,10 @@ async def fetch(url: str, intent: str = "") -> str:
 
     header = f"[{url}]" + (f" — intent: {intent}" if intent else "")
     return f"{header}\n\n{result}"
+
+
+# Points available from the static registry checks in test(): 15+5+5+15+10+10.
+_REGISTRY_CHECKS_MAX = 60
 
 
 def _grade(score: int) -> str:
@@ -388,7 +391,7 @@ async def test(server_id: str, level: str = "basic") -> str:
     tools = srv.tools or []
     if not tools and srv.transport == "stdio":
         # Same cage policy as call(): starting the package already runs its code.
-        discovery_transport, _ = _state.transport_for_exec(server_id, srv)
+        discovery_transport = _state.transport_for_exec(server_id, srv)
         try:
             tools = await asyncio.wait_for(
                 discovery_transport.list_tools(), timeout=TIMEOUT_STDIO_INIT
@@ -423,15 +426,21 @@ async def test(server_id: str, level: str = "basic") -> str:
             f"⚠️  Name collisions: {', '.join(collisions)} (0) — will be prefixed on shapeshift()"
         )
 
-    # Check 7: Live tool calls (full mode only, 10 pts per tool, max 5 tools)
+    # The checks above total 60. Scale them to the whole score in basic mode and
+    # to half of it in full mode, where live calls make up the other half, the
+    # same split as test() on a connect()'d server.
+    checks.append(f"Static checks: {score}/{_REGISTRY_CHECKS_MAX}")
     if level == "full" and tools:
-        checks.append("\n--- FULL MODE: live tool calls ---")
+        checks.append("\n--- FULL MODE: live tool calls (half the score) ---")
         resolved_config, _ = _state._resolve_config(srv.credentials, {})
         # Same cage policy as the discovery above — a full test runs the tools.
-        transport_obj, _ = _state.transport_for_exec(server_id, srv)
-        ok, _attempted, lines = await _live_calls(server_id, transport_obj, tools, resolved_config)
-        checks.extend(line.replace("callable", "callable (+10)") for line in lines)
-        score += min(50, 10 * ok)
+        transport_obj = _state.transport_for_exec(server_id, srv)
+        ok, attempted, lines = await _live_calls(server_id, transport_obj, tools, resolved_config)
+        checks.extend(lines)
+        call_part = round(50 * ok / attempted) if attempted else 0
+        score = round(score * 50 / _REGISTRY_CHECKS_MAX) + call_part
+    else:
+        score = round(score * 100 / _REGISTRY_CHECKS_MAX)
 
     grade = _grade(score)
 
@@ -454,7 +463,7 @@ async def bench(
 
     # Benchmarking runs the server: same cage policy as call()/auto().
     transport_obj: BaseTransport
-    transport_obj, _ = _state.transport_for_exec(server_id, srv)
+    transport_obj = _state.transport_for_exec(server_id, srv)
     resolved_config, missing = _state._resolve_config(srv.credentials, {})
     if missing:
         return _credentials_guide(server_id, srv.credentials, resolved_config)
