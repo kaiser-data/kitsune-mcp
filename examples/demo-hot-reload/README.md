@@ -69,3 +69,29 @@ the tool. Trust the folder once by hand, then run `vhs demo.tape` and convert:
 ```bash
 ffmpeg -i demo.mp4 -vf "fps=10,scale=1000:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" -loop 0 docs/demo-hot-reload.gif
 ```
+
+## Second demo: a new tool appears
+
+`new-tool.tape` is the script behind `docs/demo-new-tool.gif`. A bug fix can
+also be shown with a plain JSON-RPC script. A new tool showing up in the
+client's own tool list cannot. This demo starts from the **fixed** server: put
+a copy of `weather_server.py` with the conversion fixed and no docstring in
+`~/my-weather-mcp/`, with the same `~/.kitsune-demo-mcp.json` as above
+(pin it to `kitsune-mcp@0.28.3` or later: older versions advertise
+`listChanged: false`, and Claude Code never shows the new tool). Claude adds a `list_cities` tool,
+runs `reload("dev")`, and calls `list_cities` as a native MCP tool, not
+through `call()`. The tape accepts the folder-trust prompt by itself. It
+starts Claude Code with `--permission-mode acceptEdits` (no auto-mode dialog)
+and `--disallowedTools Bash`: `~/CLAUDE.md` still loads for a folder under your
+home, and any instruction there to run a command stops the take on a
+permission prompt.
+
+Claude Code folds both MCP calls into "Called kitsune"; the model's last line
+names the native call.
+
+```bash
+vhs new-tool.tape
+ffmpeg -i new-tool.mp4 -vf "fps=10,scale=1000:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" -loop 0 ../../docs/demo-new-tool.gif
+```
+
+Reset between takes by deleting the tool from the copy (or recopying the file).
