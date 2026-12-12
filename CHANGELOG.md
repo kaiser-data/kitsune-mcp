@@ -6,6 +6,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Internal
+- Fuzz CI: a single input that runs longer than 30 s now fails the job and uploads the input (`-timeout=30`). Before, libFuzzer's default per-input limit of 20 minutes let one hang run into the job limit and get cancelled with no input saved (seen once on #205).
+
 ---
 
 ## [0.28.1] — 2026-12-09

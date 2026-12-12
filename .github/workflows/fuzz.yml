@@ -56,6 +56,7 @@ jobs:
           python "tests/fuzz/${TARGET}.py" \
             -max_total_time="${SECONDS_BUDGET}" \
             -artifact_prefix=crashes/ \
+            -timeout=30 \
             -rss_limit_mb=2048
 
       - name: Upload crash inputs
