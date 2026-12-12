@@ -59,8 +59,8 @@ def _registry_returns(monkeypatch, mod, srv):
     monkeypatch.setattr(mod._state._registry, "get_server", get_server)
 
 
-def _exec_transport(monkeypatch, mod, transport, note=""):
-    monkeypatch.setattr(mod._state, "transport_for_exec", lambda sid, srv: (transport, note))
+def _exec_transport(monkeypatch, mod, transport):
+    monkeypatch.setattr(mod._state, "transport_for_exec", lambda sid, srv: transport)
 
 
 # --- call() ------------------------------------------------------------------
@@ -93,12 +93,6 @@ async def test_call_does_not_tag_trusted_results(ex, monkeypatch, source):
     _registry_returns(monkeypatch, ex, _srv(source=source))
     _exec_transport(monkeypatch, ex, _Transport())
     assert await ex.call("tool", "pkg") == "ok"
-
-
-async def test_call_appends_sandbox_note(ex, monkeypatch):
-    _registry_returns(monkeypatch, ex, _srv())
-    _exec_transport(monkeypatch, ex, _Transport(), note="\n[caged]")
-    assert await ex.call("tool", "pkg") == "ok\n[caged]"
 
 
 async def test_call_with_missing_credentials_returns_guide_and_does_not_run(ex, monkeypatch):

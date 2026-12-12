@@ -393,7 +393,7 @@ def sandbox_refusal(server_id: str, *, verb: str = "shapeshift") -> str:
 
 
 def sandboxed_stdio_transport(cmd: list[str], srv, explicit: bool = False):
-    """Return (transport, note) for an ad-hoc local stdio launch (run()).
+    """Return the transport for an ad-hoc local stdio launch (run()).
 
     Wraps `cmd` in the hardened Docker profile when policy wants a sandbox and
     `cmd` is an npx/uvx launch; raises SandboxUnavailable if Docker is missing
@@ -406,7 +406,7 @@ def sandboxed_stdio_transport(cmd: list[str], srv, explicit: bool = False):
             pkg = cmd[-1] if cmd else ""
             raise SandboxUnavailable(sandbox_refusal(pkg))
         cmd = sandbox_wrap_cmd(cmd, env_names=_sandbox_env_names(srv))
-    return PersistentStdioTransport(cmd), ""
+    return PersistentStdioTransport(cmd)
 
 
 def _launch_source(srv) -> str:
@@ -435,7 +435,7 @@ def _launch_source(srv) -> str:
 
 
 def transport_for_exec(server_id: str, srv, explicit_sandbox: bool = False):
-    """Return (transport, note) for auto()/call() — sandbox local stdio per policy.
+    """Return the transport for auto()/call() — sandbox local stdio per policy.
 
     HTTP/WS/OAuth and `docker:` servers route through `_get_transport` unchanged
     (nothing runs locally, so there is nothing to cage). For a local stdio server
@@ -444,17 +444,17 @@ def transport_for_exec(server_id: str, srv, explicit_sandbox: bool = False):
     other case delegates to `_get_transport` unchanged.
     """
     if server_id.startswith(("http://", "https://", "ws://", "wss://", "docker:")):
-        return _get_transport(server_id, srv), ""
+        return _get_transport(server_id, srv)
     if srv is not None and getattr(srv, "transport", None) not in (None, "stdio"):
-        return _get_transport(server_id, srv), ""
+        return _get_transport(server_id, srv)
     source = _launch_source(srv)
     cmd = getattr(srv, "install_cmd", None) or _infer_install_cmd(server_id)
     if cmd and cmd[0] in ("npx", "uvx") and _sandbox_default_for_exec(explicit_sandbox, source):
         if not shutil.which("docker"):
             raise SandboxUnavailable(sandbox_refusal(server_id))
         wrapped = sandbox_wrap_cmd(cmd, env_names=_sandbox_env_names(srv))
-        return PersistentStdioTransport(wrapped), ""
-    return _get_transport(server_id, srv), ""
+        return PersistentStdioTransport(wrapped)
+    return _get_transport(server_id, srv)
 
 
 def _probe_env(srv) -> dict:

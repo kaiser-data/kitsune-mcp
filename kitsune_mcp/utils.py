@@ -13,6 +13,7 @@ import socket
 import subprocess
 from collections.abc import Awaitable, Callable
 from html.parser import HTMLParser
+from typing import Any
 from urllib.parse import urlparse
 
 import httpcore
@@ -367,12 +368,25 @@ def _strip_html(text: str) -> str:
     return _clean_response("".join(parser.parts).replace("\xa0", " "))
 
 
-def _extract_content(result: dict) -> str:
+def _extract_content(result: Any) -> str:
+    """Text of a tools/call result. Never raises: the server may send anything."""
+    if isinstance(result, str):
+        return result
+    if not isinstance(result, dict):
+        return json.dumps(result, indent=2, default=str)
     content = result.get("content", [])
-    if content:
-        text_parts = [c.get("text", "") for c in content if c.get("type") == "text"]
-        return "\n".join(text_parts) if text_parts else json.dumps(content, indent=2)
-    return json.dumps(result, indent=2)
+    if isinstance(content, str):
+        return content
+    if content and isinstance(content, list):
+        text_parts = [
+            str(c.get("text", ""))
+            for c in content
+            if isinstance(c, dict) and c.get("type") == "text"
+        ]
+        if text_parts:
+            return "\n".join(text_parts)
+        return json.dumps(content, indent=2, default=str)
+    return json.dumps(result, indent=2, default=str)
 
 
 def _rss_mb(pid: int | None) -> str:

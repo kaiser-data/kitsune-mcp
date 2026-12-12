@@ -79,7 +79,7 @@ class TestCallReusesMountedForm:
         monkeypatch.setitem(session, "current_form_pool_key", None)
         with (
             patch.object(exec_mod._state._registry, "get_server", lookup),
-            patch.object(exec_mod._state, "transport_for_exec", return_value=(transport, "")),
+            patch.object(exec_mod._state, "transport_for_exec", return_value=transport),
         ):
             result = await exec_mod.call("some_tool", "mounted-srv", {})
         assert result == "ran"
@@ -99,7 +99,7 @@ class TestCallReusesMountedForm:
         )
         with (
             patch.object(exec_mod._state._registry, "get_server", lookup),
-            patch.object(exec_mod._state, "transport_for_exec", return_value=(transport, "")),
+            patch.object(exec_mod._state, "transport_for_exec", return_value=transport),
         ):
             await exec_mod.call("some_tool", "another-srv", {})
         lookup.assert_awaited_once()
