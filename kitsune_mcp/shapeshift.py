@@ -106,11 +106,15 @@ def _input_schema(tool_schema: dict) -> dict:
     The low-level server validates every call against the schema a tool
     advertises, so a schema jsonschema cannot use would make the tool
     uncallable. Such a tool gets a permissive object schema; the downstream
-    server still validates its own arguments.
+    server still validates its own arguments. A schema that omits "type" gets
+    "type": "object" added: the server refuses its own tools/list reply when
+    any tool lacks it, which would hide every tool from the client.
     """
     schema = tool_schema.get("inputSchema")
     if not isinstance(schema, dict) or schema.get("type", "object") != "object":
         return {"type": "object"}
+    if "type" not in schema:
+        schema = {"type": "object", **schema}
     if _jsonschema is not None:
         try:
             _jsonschema.validators.validator_for(schema).check_schema(schema)
