@@ -56,7 +56,7 @@ auth("notion-hosted")  # opens browser → pick personal workspace
 shapeshift("notion-hosted")
 note = call("search", {"query": "Q2 strategy draft"})
 content = call("get_page", {"page_id": note["pages"][0]["id"]})
-shiftback()
+shapeshift()
 
 # 2. Swap identity — clear the cached OAuth token.
 auth("notion-hosted", "logout")
@@ -77,7 +77,7 @@ call(
         "content": polish(content),  # model-side text transform
     },
 )
-shiftback()
+shapeshift()
 ```
 
 One server config, one MCP entry in your client, two identities — cleanly

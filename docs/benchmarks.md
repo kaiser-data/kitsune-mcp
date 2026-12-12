@@ -33,13 +33,13 @@ This matches `_estimate_tokens()` in `kitsune_mcp/utils.py` — the same heurist
 
 The comparison shows kitsune's total overhead **including one active mounted server** vs loading N servers all at once:
 
-- **Kitsune lean** = 10 lean tools (incl. the connect/release/reload REPL trio and test()) + 1 mounted server (best case per task)
+- **Kitsune lean** = 10 lean tools (incl. the connect/release/reload dev-loop trio and test()) + 1 mounted server (best case per task)
 - **Kitsune forge** = 21 full tools + 1 mounted server
 - **Always-on baseline** = N × 8 tools × 97 tokens permanently in context
 
-Lean mode becomes more cost-effective than always-on at 4+ typical servers (at 2–3 servers it costs more). Forge becomes cost-effective at 6+ servers. Note: on clients with native Tool Search these comparisons are largely moot — see the README caveat; the lean REPL trio is worth its context for the develop-live loop, not for token math.
+Lean mode becomes more cost-effective than always-on at 4+ typical servers (at 2–3 servers it costs more). Forge becomes cost-effective at 6+ servers. Note: on clients with native Tool Search these comparisons are largely moot — see the README caveat; the lean dev-loop trio is worth its context for the develop-live loop, not for token math.
 
-## Reference output (lean: REPL trio + test(), 2026-11-27)
+## Reference output (lean: dev-loop trio + test(), 2026-11-27)
 
 ```
 ==============================================================

@@ -1011,7 +1011,7 @@ async def release(name: str) -> str:
 
 @mcp.tool()
 async def reload(name: str, ctx: Context | None = None) -> str:
-    """Reload a persistent connection after editing its code — the MCP REPL in one call.
+    """Reload a persistent connection after editing its code — the dev loop in one call.
 
     reload('dev')   # release the stale process, start fresh code, remount live
 

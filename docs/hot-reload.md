@@ -1,7 +1,9 @@
-# Hot-reload tutorial
+# Dev loop tutorial
 
 Let your agent fix and re-test its own MCP tool, without restarting the
-client.
+client. `reload()` restarts your server's process on the new code and
+remounts its tools, so the client sees the new schema. In-memory state in
+your server starts fresh on each reload.
 
 ![Claude Code connects the demo weather server through Kitsune, gets 59°C for Berlin, fixes the conversion, reloads and gets 15°C](https://raw.githubusercontent.com/kaiser-data/kitsune-mcp/main/docs/demo-hot-reload.gif)
 
@@ -37,6 +39,65 @@ reload("dev")  # restart on the new code
 call("get_weather", arguments={"city": "Berlin"})  # Berlin: 15°C
 release("dev")  # stop when done
 ```
+
+## Beyond bug fixes
+
+The Fahrenheit bug shows the loop. These three show what a JSON-RPC script
+can't: what the client and the model actually see. Each one starts from the
+fixed `weather_server.py`.
+
+### Change the schema
+
+```text
+Add an optional `units` parameter to get_weather ("celsius" or "fahrenheit"),
+reload("dev"), then get the temperature in Tokyo in Fahrenheit.
+```
+
+After `reload`, the client lists `get_weather` with the new parameter and the
+model calls it natively: `Tokyo: 72°F`. Adding a whole new tool works the
+same way, and it is easier to see on screen.
+
+### Fix the error the agent sees
+
+For a city it doesn't know, the demo returns a normal string, so the client
+treats "No data for 'Paris'" as a success. Make it a real error:
+
+```text
+Make get_weather return an error for unknown cities, reload("dev"), call it
+for Paris and check that the error message says what went wrong.
+```
+
+The obvious fix, `raise ValueError("No data for 'Paris' ...")`, reaches the
+client as `Error executing tool get_weather` with the mcp 2.x SDK: the message
+is lost. Raising `ToolError` from `mcp.server.mcpserver.exceptions` keeps it:
+`Error executing tool get_weather: No data for 'Paris'. Known cities: …`.
+A unit test of the function never sees the difference. The agent does.
+
+### Tune tool descriptions
+
+Give the server two tools whose descriptions overlap, for example
+`get_weather` and `get_forecast`, and ask questions without naming a tool:
+
+```text
+Ask yourself five weather questions without naming a tool and note which tool
+you pick. Then rewrite both descriptions so the choice is unambiguous,
+reload("dev") and ask the same five again.
+```
+
+The model picks tools from the descriptions it receives, so this is the only
+place the descriptions can be tested. Check several questions, not one: a
+single right pick proves little.
+
+### Run the schema checks
+
+```text
+Run test("dev") and work through the fix list. Reload and test again until
+it is clean.
+```
+
+`test()` lists missing tool and parameter descriptions, missing `required`,
+and names that clash with Kitsune's own tools. It checks schemas and whether
+tools respond. It says nothing about whether a server is safe.
 
 ## Your own server
 

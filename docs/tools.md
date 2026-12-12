@@ -33,10 +33,10 @@ Tools from the full profile are marked *full profile* below.
 
 ---
 
-## The MCP REPL
+## The dev loop
 
-The developer loop: run your own server, call its tools, edit, reload. See the
-[hot-reload tutorial](hot-reload.md).
+Run your own server, call its tools, edit, reload. See the
+[dev loop tutorial](hot-reload.md).
 
 ### `connect`
 

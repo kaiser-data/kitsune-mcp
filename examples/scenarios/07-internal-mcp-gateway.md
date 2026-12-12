@@ -39,8 +39,9 @@ CLIs.
 
 ## The Kitsune transcript
 
-Set up: one entry in every engineer's client config — `kitsune-mcp` — and one
-internal registry endpoint (`KITSUNE_INTERNAL_REGISTRY=https://mcp.acme.com`).
+Set up: one entry in every engineer's client config — `kitsune-mcp`. Internal
+servers are mounted by their `https://` URL. (Kitsune has no setting yet that
+adds a private registry to `search()`; the diagram below shows the idea.)
 Now every engineer has access to all 10 internal servers, paying schema cost
 only for the ones they actually use.
 
@@ -50,17 +51,17 @@ search("feature flag")
 # → acme-flags-mcp | internal | ✓ creds set
 shapeshift("acme-flags-mcp", tools=["get_flag_state", "list_overrides"])
 call("get_flag_state", {"flag": "checkout_v2", "env": "staging"})
-shiftback()
+shapeshift()
 
 # Engineer B — billing question
 shapeshift("acme-billing-mcp", tools=["get_customer_invoice"])
 call("get_customer_invoice", {"customer_id": "cus_abc123"})
-shiftback()
+shapeshift()
 
 # Engineer C — deploy log lookup
 shapeshift("acme-deploy-mcp", tools=["get_deploy_log"])
 call("get_deploy_log", {"service": "checkout-api", "env": "prod", "last": 5})
-shiftback()
+shapeshift()
 ```
 
 Three engineers, three internal tools, **none of them load the other 9 servers**.
@@ -91,7 +92,7 @@ engineer-client (Cursor, Claude, ...)
        │
        └─→ Kitsune MCP (single config entry)
                 │
-                ├─ KITSUNE_INTERNAL_REGISTRY = https://mcp.acme.com
+                ├─ private registry (idea, not built) = https://mcp.acme.com
                 │       │
                 │       └─→ catalog of {acme-billing-mcp, acme-deploy-mcp, ...}
                 │
@@ -108,7 +109,7 @@ Kitsune doesn't care that it's internal — it's just another upstream source.
   session touches `acme-deploy-mcp`, just put it directly in everyone's
   config. The hub indirection isn't earning its keep.
 - **Your tools have heavy session state.** Tools that depend on prior calls
-  in the same connection lose continuity across shiftback. Use `connect()` to
+  in the same connection lose continuity across an unmount. Use `connect()` to
   hold a persistent connection across mounts.
 - **Compliance forbids dynamic mounting.** Some regulated environments require
   the toolset to be statically declared in config. In that case, statically

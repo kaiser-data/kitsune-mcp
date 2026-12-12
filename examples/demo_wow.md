@@ -1,7 +1,7 @@
 # Kitsune MCP — 5-Minute Demo
 
 The canonical "wow demo": one session that proves all three pillars of the agent
-harness — **reach** (run a server you never configured), the **MCP REPL** (edit →
+harness — **reach** (run a server you never configured), the **dev loop** (edit →
 reload → test, no restart), and **try-before-you-trust** (community code runs
 gated). Every step below runs on the **default install** — no `KITSUNE_TOOLS=all`,
 no config edits, no restarts.
@@ -112,7 +112,7 @@ answer, and sheds the form.
 
 ---
 
-## Step 6 — The MCP REPL: edit → reload → test
+## Step 6 — The dev loop: edit → reload → test
 
 The developer loop. Point `connect()` at a work-in-progress server the registry
 has never heard of (use an **absolute path**), mount it, and call a tool:
@@ -184,5 +184,5 @@ status()
 | `call()` | reach | The mounted tool is callable by name — no wrapper, no restart |
 | `shapeshift("...")` / `shapeshift()` | reach | Hot-swap one form for another, then back to base |
 | `auto()` | reach | Discover → mount → call → shed in a single turn |
-| `connect` → `shapeshift` → `reload` | MCP REPL | Edit → reload → test in place, zero restarts |
+| `connect` → `shapeshift` → `reload` | Dev loop | Edit → reload → test in place, no client restart |
 | `status()` final | — | Summoned, used, released — nothing left in your config |

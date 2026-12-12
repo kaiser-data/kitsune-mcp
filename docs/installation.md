@@ -98,6 +98,6 @@ lean profile. To turn on every tool, set `KITSUNE_TOOLS=all`; see
 
 ## Next
 
-- [Hot-reload tutorial](hot-reload.md): let your agent test the server it's
+- [Dev loop tutorial](hot-reload.md): let your agent test the server it's
   building
 - [Quickstart](quickstart.md): borrow a server you never configured

@@ -2,9 +2,9 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/kaiser-data/kitsune-mcp/main/docs/assets/kitsune-logo-reveal.gif" alt="The Kitsune MCP logo builds itself: a fox head appears, seven tool tails fan out one by one, and the fox's eyes light up" width="240" />
   <h1>🦊 Kitsune MCP</h1>
-  <h3>One MCP server. Every form your agent needs.</h3>
-  <p><strong>Like the nine-tailed fox, it takes any form.</strong> Your agent borrows a server's powers, uses them and casts them off, mid-session, with no client restart.<br/>
-  <strong>Build</strong> your own MCP server in a live loop. <strong>Test</strong> any server in seconds, caged.</p>
+  <h3>A dev loop for MCP servers.</h3>
+  <p>Your agent edits a tool, restarts the server and calls it again, in the same session.<br/>
+  The client picks up the new schema. No client restart.</p>
   <p>
     <a href="https://pypi.org/project/kitsune-mcp/"><img src="https://img.shields.io/pypi/v/kitsune-mcp?color=blue&label=pypi" alt="PyPI version"/></a>
     <a href="https://www.npmjs.com/package/kitsune-mcp"><img src="https://img.shields.io/npm/v/kitsune-mcp?color=cb3837&label=npm&logo=npm" alt="npm version"/></a>
@@ -15,7 +15,7 @@
     <a href="#releases-you-can-verify"><img src="https://img.shields.io/badge/releases-Sigstore%20signed-2e7d32" alt="Releases signed with Sigstore"/></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT license"/></a>
   </p>
-  <p><a href="#try-it-in-a-minute"><strong>Try it in a minute</strong></a> · <a href="https://kaiser-data.github.io/kitsune-mcp/">Documentation</a> · <a href="https://kaiser-data.github.io/kitsune-mcp/hot-reload/">Hot-reload tutorial</a> · <a href="docs/safety.md">Safety model</a></p>
+  <p><a href="#try-it-in-a-minute"><strong>Try it in a minute</strong></a> · <a href="https://kaiser-data.github.io/kitsune-mcp/">Documentation</a> · <a href="https://kaiser-data.github.io/kitsune-mcp/hot-reload/">Dev loop tutorial</a> · <a href="docs/safety.md">Safety model</a></p>
 </div>
 
 <p align="center">
@@ -25,16 +25,27 @@
 
 ## Powers
 
-| Power | Ask your agent | What happens |
-|---|---|---|
-| **Heal its own tool** | *"Call get_weather. If it's wrong, fix it, reload and check again."* | Edit → `reload("dev")` → call. Same session, no client restart. |
-| **Shapeshift on demand** | *"What time is it in Tokyo?"* | `auto()` finds a server, takes its form, answers. Nothing lands in your config. |
-| **Test any server in seconds** | *"Find a PDF server and try it on report.pdf."* | Search 6 registries → mount it caged → call → drop. |
-| **Sniff before it bites** | *"Score mcp-server-time and benchmark it."* | `test()` grades it 0–100, `bench()` measures p50/p95. |
-| **Turn any API into a power** | *"Make a tool for POST https://api.example.com/summarize."* | `craft()`: live at once, kept across restarts. |
-| **Cast off the form** | *"Drop it."* | `shapeshift()`: tools gone, session stays. |
+### For the server you're building
 
-`bench()` and `craft()` come with `KITSUNE_TOOLS=all`. The cage needs Docker; without it, Kitsune refuses to start community code until you opt out (`sandbox=False` or `KITSUNE_SANDBOX=off`).
+| Ask your agent | What happens |
+|---|---|
+| *"Call get_weather. If it's wrong, fix it, reload and check again."* | Edit → `reload("dev")` → call. Same session, no client restart. |
+| *"Add an optional `units` parameter, reload, and call it with units=fahrenheit."* | The client lists the new schema and calls the tool natively. A JSON-RPC script never updates the client's tool list. |
+| *"The model keeps picking the wrong tool. Fix the descriptions, reload, ask again."* | Tool descriptions are tested where they matter: in the client, against the model. |
+| *"Run test('dev') and work through the fix list."* | Schema checks (missing descriptions, name clashes) with a fix list; edit, reload, re-check. |
+
+### For servers you didn't write
+
+| Ask your agent | What happens |
+|---|---|
+| *"Find a PDF server and try it."* | Search 6 registries → mount one in a Docker cage → call → drop. |
+| *"What time is it in Tokyo?"* | `auto()` finds a server, mounts it, answers. Nothing lands in your config. |
+| *"Make a tool for POST https://api.example.com/summarize."* | `craft()`: live at once, kept across restarts. |
+| *"Drop it."* | `shapeshift()`: tools gone, session stays. |
+
+The name: like the nine-tailed fox, Kitsune takes a server's form and casts it off again.
+
+`craft()` comes with `KITSUNE_TOOLS=all`. The cage needs Docker; without it, Kitsune refuses to start community code until you opt out (`sandbox=False` or `KITSUNE_SANDBOX=off`).
 
 ## Try it in a minute
 
@@ -89,10 +100,10 @@ No Docker needed: `connect()` runs your own server as a plain local process, so 
 
 In Claude Code an agent can start a server from Bash and speak JSON-RPC to it. That works for a quick check, and Kitsune doesn't replace it. It adds what a script doesn't have:
 
-1. **It tests what your users get.** After `reload`, the tools are real client tools again, with the same schema, structured output and errors a user sees. A script only tests the raw exchange.
-2. **No harness to write.** `connect`, `reload` and `call` replace the script, and the server stays up across many edits.
+1. **It tests what your users get.** After `reload`, the tools are client tools again, with the same schema, structured output and errors a user sees (in clients that refresh on `tools/list_changed`, see [compatibility](docs/compatibility.md)). A script only tests the raw exchange.
+2. **No harness to write.** `connect`, `reload` and `call` replace the script, and the server stays up between calls; only `reload` restarts it.
 3. **Other people's code stays contained.** A script runs the server as you. Kitsune asks for consent, cages community packages in Docker, pins the version you approved, and `inspect` probes a server with a stripped environment: only credentials that belong to that server, none of your other keys.
-4. **Not every client has a shell.** Claude Desktop gives the agent no Bash; there, Kitsune's tools are the only way to run the loop.
+4. **Not every client has a shell.** Claude Desktop gives the agent no Bash; there, Kitsune's tools let it run the loop anyway.
 
 ## Install
 
@@ -122,7 +133,7 @@ claude mcp add -s user kitsune -- uvx kitsune-mcp
 
 Also on PyPI (`pip install kitsune-mcp`, then `"command": "kitsune-mcp"`) and npm (`npx kitsune-mcp`, delegates to `uvx`).
 
-**Requirements:** Python 3.12+ · [uv](https://github.com/astral-sh/uv) · `node`/`npx` for npm-based servers · Docker optional: not used for hot-reload, only to cage community servers. Without it, community servers need an explicit opt-out.
+**Requirements:** Python 3.12+ · [uv](https://github.com/astral-sh/uv) · `node`/`npx` for npm-based servers · Docker optional: not used for the dev loop, only to cage community servers. Without it, community servers need an explicit opt-out.
 
 ## Examples
 
@@ -166,7 +177,7 @@ Full live walkthrough: [`docs/demo-realtime.md`](docs/demo-realtime.md).
 
 ## How it works
 
-`shapeshift(server_id)` picks a transport (stdio, Streamable HTTP, legacy SSE, WebSocket, Docker), connects, reads `tools/list`, and registers each tool as a native tool with the server's real schema. The client receives `notifications/tools/list_changed` and sees first-class tools, with no wrapper in between. `shapeshift()` with no argument removes them and closes the connection.
+`shapeshift(server_id)` picks a transport (stdio, Streamable HTTP, legacy SSE, WebSocket, Docker), connects, reads `tools/list`, and registers each tool as a native tool with the server's real schema. The client receives `notifications/tools/list_changed` and lists them with the server's real schemas. Kitsune forwards each call to the server. `shapeshift()` with no argument removes them and closes the connection.
 
 Mounted tools appear natively in clients that refresh on `tools/list_changed` (tested: Claude Code and Claude Desktop; see [compatibility](docs/compatibility.md)). In any client, `call()` reaches a mounted tool anyway.
 
@@ -196,7 +207,7 @@ Default profile: **10 tools**. Standing cost: **~1,900 tokens/turn** on clients 
 | `auth(var_or_server, value?)` | Set an env key or run an OAuth 2.1 browser flow |
 | `auto(task, server_hint=)` | Search, mount and call in one step |
 | `status()` | Current form, connection pool, session stats |
-| `test(server_id, level?)` | Score a server 0–100 with a fix list: your `connect()`ed server or any registry server |
+| `test(server_id, level?)` | Check schemas and callability, 0–100 with a fix list: your `connect()`ed server or any registry server. A schema check, not a security verdict |
 
 `KITSUNE_TOOLS=all` (or the `kitsune-forge` command) adds developer tools: `inspect` (schemas, credential check, token cost), `bench` (p50/p95 latency), `compare`, `prewarm`, `craft` (turn any HTTP endpoint into a tool), `setup`, and more. See [`docs/tools.md`](docs/tools.md). Companion skills for Claude Code: `kitsune-dev`, `kitsune-improve`.
 

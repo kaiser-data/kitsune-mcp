@@ -42,7 +42,7 @@ incident = call("get_incident", {"incident_id": "PXYZ123"})
 
 call("acknowledge_incident", {"incident_id": "PXYZ123"})
 # → ✓ Acknowledged. Paging suppressed for 30 min.
-shiftback()
+shapeshift()
 
 # 2. Datadog — pull the metric for the past hour.
 shapeshift("datadog-mcp", tools=["query_metrics", "list_logs"])
@@ -68,7 +68,7 @@ call(
     },
 )
 # → 5 errors, all "stripe.connect_timeout" — downstream dependency
-shiftback()
+shapeshift()
 
 # 3. GitHub — file the post-mortem stub linked to the deploy log.
 shapeshift("github-mcp", tools=["create_issue", "search_commits"])
@@ -94,7 +94,7 @@ call(
     },
 )
 # → ✓ Issue #4421 created
-shiftback()
+shapeshift()
 
 # 4. Slack — drop the issue link in #oncall.
 shapeshift("slack-mcp", tools=["post_message"])
@@ -105,7 +105,7 @@ call(
         "text": "PXYZ123 ack'd — see github.com/acme/checkout-api/issues/4421 — looks like Stripe upstream, not us. Going back to bed.",
     },
 )
-shiftback()
+shapeshift()
 ```
 
 Four servers, eight tool calls, ~4 minutes wall clock. Context overhead at
@@ -129,13 +129,13 @@ of millions of tokens on schemas that aren't being used.
 2. **The model's working memory stays focused.** While drafting the GitHub
    issue body, the agent isn't being distracted by Datadog's 40 tool schemas.
    Better tool selection inside each step.
-3. **Audit trail is implicit.** Each `shapeshift()` → `shiftback()` pair is a
+3. **Audit trail is implicit.** Each mount → unmount pair is a
    visible boundary of which service was touched when. Easier to review later.
 
 ## When this pattern is wrong
 
 - **You're going to live in Datadog for an hour.** Stay shapeshifted — don't
-  shiftback after every query.
+  unmount after every query.
 - **You actually want the always-on context.** If the agent's job is "watch
   every incident across every service," permanent mounting is fine — you're
   paying the schema bill on every task anyway.
