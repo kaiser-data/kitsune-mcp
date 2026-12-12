@@ -32,7 +32,7 @@ async def _bench_with(execute, iterations=5, timeout=None):
     t.execute = execute
     with (
         patch.object(_state._registry, "get_server", AsyncMock(return_value=_srv())),
-        patch.object(_state, "transport_for_exec", return_value=(t, "")),
+        patch.object(_state, "transport_for_exec", return_value=t),
         patch.object(ex, "guard_call", AsyncMock(return_value=None)),
     ):
         if timeout is not None:

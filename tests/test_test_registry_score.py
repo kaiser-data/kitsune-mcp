@@ -51,7 +51,7 @@ async def _run(level, n_tools=5, call_result="ok"):
     transport.execute = AsyncMock(return_value=call_result)
     with (
         patch("kitsune_mcp.tools._state._registry") as reg,
-        patch("kitsune_mcp.tools._state.transport_for_exec", return_value=(transport, None)),
+        patch("kitsune_mcp.tools._state.transport_for_exec", return_value=transport),
         patch("kitsune_mcp.tools.exec.guard_call", AsyncMock(return_value=None)),
     ):
         reg.get_server = AsyncMock(return_value=_server(n_tools))

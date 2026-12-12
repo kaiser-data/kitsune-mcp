@@ -160,9 +160,8 @@ class TestSandboxedStdioTransport:
         monkeypatch.delenv("KITSUNE_SANDBOX", raising=False)
         _docker(True, monkeypatch)
         captured = _capture_transports(monkeypatch)
-        _t, note = _state.sandboxed_stdio_transport(["npx", "-y", "pkg@1.0.0"], _srv(source="npm"))
+        _t = _state.sandboxed_stdio_transport(["npx", "-y", "pkg@1.0.0"], _srv(source="npm"))
         assert captured[0][:2] == ["docker", "run"]
-        assert note == ""
 
     def test_refuses_when_docker_absent(self, monkeypatch):
         from kitsune_mcp.tools import _state
@@ -183,9 +182,8 @@ class TestSandboxedStdioTransport:
         monkeypatch.setenv("KITSUNE_SANDBOX", "off")
         _docker(False, monkeypatch)
         captured = _capture_transports(monkeypatch)
-        _t, note = _state.sandboxed_stdio_transport(["npx", "-y", "pkg"], _srv(source="npm"))
+        _t = _state.sandboxed_stdio_transport(["npx", "-y", "pkg"], _srv(source="npm"))
         assert captured[0] == ["npx", "-y", "pkg"]
-        assert note == ""
 
     def test_refusal_is_a_tool_error(self):
         from mcp.server.mcpserver.exceptions import ToolError
@@ -200,9 +198,8 @@ class TestSandboxedStdioTransport:
         monkeypatch.delenv("KITSUNE_SANDBOX", raising=False)
         _docker(True, monkeypatch)
         captured = _capture_transports(monkeypatch)
-        _t, note = _state.sandboxed_stdio_transport(["npx", "-y", "pkg"], _srv(source="official"))
+        _t = _state.sandboxed_stdio_transport(["npx", "-y", "pkg"], _srv(source="official"))
         assert captured[0] == ["npx", "-y", "pkg"]
-        assert note == ""
 
     def test_non_npx_launch_never_wrapped(self, monkeypatch):
         from kitsune_mcp.tools import _state
@@ -210,9 +207,8 @@ class TestSandboxedStdioTransport:
         monkeypatch.delenv("KITSUNE_SANDBOX", raising=False)
         _docker(True, monkeypatch)
         captured = _capture_transports(monkeypatch)
-        _t, note = _state.sandboxed_stdio_transport(["node", "server.js"], _srv(source="npm"))
+        _t = _state.sandboxed_stdio_transport(["node", "server.js"], _srv(source="npm"))
         assert captured[0] == ["node", "server.js"]
-        assert note == ""
 
     def test_credential_names_forwarded_when_wrapped(self, monkeypatch):
         from kitsune_mcp.tools import _state
@@ -234,8 +230,7 @@ class TestTransportForExec:
         from kitsune_mcp.tools import _state
 
         _docker(True, monkeypatch)
-        _t, note = _state.transport_for_exec("https://example.com/mcp", None)
-        assert note == ""
+        _t = _state.transport_for_exec("https://example.com/mcp", None)
 
     def test_stdio_community_server_is_sandboxed(self, monkeypatch):
         from kitsune_mcp.tools import _state
@@ -243,9 +238,8 @@ class TestTransportForExec:
         monkeypatch.delenv("KITSUNE_SANDBOX", raising=False)
         _docker(True, monkeypatch)
         captured = _capture_transports(monkeypatch)
-        _t, note = _state.transport_for_exec("some-pkg", _srv(source="npm"))
+        _t = _state.transport_for_exec("some-pkg", _srv(source="npm"))
         assert captured[0][:2] == ["docker", "run"]
-        assert note == ""
 
     def test_stdio_community_server_refused_without_docker(self, monkeypatch):
         from kitsune_mcp.tools import _state
@@ -263,8 +257,7 @@ class TestTransportForExec:
 
         monkeypatch.delenv("KITSUNE_SANDBOX", raising=False)
         _docker(False, monkeypatch)
-        _t, note = _state.transport_for_exec("some-pkg", _srv(source="official"))
-        assert note == ""
+        _t = _state.transport_for_exec("some-pkg", _srv(source="official"))
 
     def test_unknown_package_defaults_to_npx_and_sandboxes(self, monkeypatch):
         from kitsune_mcp.tools import _state

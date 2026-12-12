@@ -13,6 +13,7 @@ All notable changes to this project are documented here.
 
 ### Internal
 - Tests for the tool proxy's argument handling (local path resolution, parameter aliases), guard blocks and malformed results: `kitsune_mcp/shapeshift.py` coverage 88% → 95%.
+- `transport_for_exec()` and `sandboxed_stdio_transport()` return just the transport. Their second value, a note about running uncaged, has been empty since the fail-closed cage in 0.28.0; the dead `sandbox_note` plumbing in `call()`, `run()` and `auto()` is gone.
 
 ---
 
