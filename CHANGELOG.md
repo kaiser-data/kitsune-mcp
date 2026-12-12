@@ -6,6 +6,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- **Shapeshifted tools never appeared natively in Claude Code.** Kitsune sent `notifications/tools/list_changed`, but its `initialize` result said `tools.listChanged: false`, so clients that follow the spec dropped the notification and only `call()` reached the mounted tools. Kitsune now advertises `listChanged` for tools, resources and prompts. It also publishes the change to `subscriptions/listen` streams, which 2026-07-28 protocol clients use instead of session notifications. Verified with Claude Code 2.1.346: after `reload("dev")` a newly added tool is listed and called as `mcp__kitsune__list_cities`. Found while recording a demo.
+
 ---
 
 ## [0.28.2] — 2026-12-12
