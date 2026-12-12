@@ -14,6 +14,7 @@ All notable changes to this project are documented here.
 ### Internal
 - Tests for the tool proxy's argument handling (local path resolution, parameter aliases), guard blocks and malformed results: `kitsune_mcp/shapeshift.py` coverage 88% → 95%.
 - `transport_for_exec()` and `sandboxed_stdio_transport()` return just the transport. Their second value, a note about running uncaged, has been empty since the fail-closed cage in 0.28.0; the dead `sandbox_note` plumbing in `call()`, `run()` and `auto()` is gone.
+- Fuzz CI: a single input that runs longer than 30 s now fails the job and uploads the input (`-timeout=30`). Before, libFuzzer's default per-input limit of 20 minutes let one hang run into the job limit and get cancelled with no input saved (seen once on #205).
 
 ---
 
