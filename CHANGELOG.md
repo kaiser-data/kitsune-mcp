@@ -9,6 +9,8 @@ All notable changes to this project are documented here.
 ### Fixed
 - A server whose `tools/call` result had malformed `content` (a string instead of a list, or list items that aren't objects) made Kitsune raise `AttributeError` instead of relaying the text, both for mounted tools and for `call()`. `_extract_content()` now accepts anything a server sends. Found while adding tests for the tool proxy.
 
+- **Mounting a server with one tool whose `inputSchema` omits `"type"` hid every Kitsune tool from the client.** The mcp 2.x server validates its own `tools/list` reply and refused it ("Handler returned an invalid result"). Such a schema now gets `"type": "object"` added; its properties and `required` are kept. Found while chasing a test-order failure.
+
 ### Internal
 - Tests for the tool proxy's argument handling (local path resolution, parameter aliases), guard blocks and malformed results: `kitsune_mcp/shapeshift.py` coverage 88% → 95%.
 

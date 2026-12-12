@@ -367,3 +367,42 @@ async def test_malformed_result_is_relayed_as_text(is_error):
     r = await tool.run({})
     assert r.is_error is is_error
     assert len(r.content) == 1 and r.content[0].type == "text"
+
+
+async def test_schema_without_type_gets_object_type_and_keeps_properties():
+    # An MCP 2.x server rejects its own tools/list if any inputSchema lacks
+    # "type", so one such downstream tool used to hide every Kitsune tool.
+    raw = {"properties": {"q": {"type": "string"}}, "required": ["q"]}
+    schema = {"name": "t", "inputSchema": raw}
+    tool = _make_proxy_tool("s", schema, _Recorder({"content": []}), {})
+    assert tool.parameters == {"type": "object", **raw}
+    assert "type" not in raw  # the downstream schema dict is not mutated
+
+
+async def test_tools_list_survives_a_downstream_schema_without_type():
+    from kitsune_mcp.shapeshift import _make_proxy_tool as make
+
+    tool = make(
+        "s",
+        {"name": "typeless_tool", "inputSchema": {"properties": {}}},
+        _Recorder({"content": []}),
+        {},
+    )
+    tools = kitsune._tool_manager._tools
+    tools[tool.name] = tool
+    try:
+        server = kitsune._lowlevel_server
+        async with create_client_server_memory_streams() as (client_streams, server_streams):
+            async with anyio.create_task_group() as tg:
+                tg.start_soon(
+                    lambda: server.run(
+                        server_streams[0], server_streams[1], server.create_initialization_options()
+                    )
+                )
+                async with ClientSession(*client_streams) as c:
+                    await c.initialize()
+                    names = {t.name for t in (await c.list_tools()).tools}
+                tg.cancel_scope.cancel()
+        assert "typeless_tool" in names
+    finally:
+        tools.pop(tool.name, None)
