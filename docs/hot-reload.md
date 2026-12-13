@@ -57,6 +57,11 @@ After `reload`, the client lists `get_weather` with the new parameter and the
 model calls it natively: `Tokyo: 72°F`. Adding a whole new tool works the
 same way, and it is easier to see on screen.
 
+![Claude Code adds a list_cities tool to the demo server, calls reload("dev"), and calls list_cities as a native tool: Berlin, Tokyo, New York, Sydney](https://raw.githubusercontent.com/kaiser-data/kitsune-mcp/main/docs/demo-new-tool.gif)
+
+Native refresh needs kitsune-mcp 0.28.3 or later; earlier versions told the
+client its tool list never changes, so only `call()` reached new tools.
+
 ### Fix the error the agent sees
 
 For a city it doesn't know, the demo returns a normal string, so the client
