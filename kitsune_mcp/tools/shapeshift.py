@@ -13,6 +13,7 @@ import time
 import httpx
 from mcp.server.mcpserver import Context
 
+from kitsune_mcp._fastmcp_compat import notify_lists_changed
 from kitsune_mcp.app import _registry_lock, mcp
 from kitsune_mcp.constants import (
     TIMEOUT_PROMPT_LIST,
@@ -155,15 +156,9 @@ async def _commit_shapeshift(
         # setdefault for resilience against tests that replace stats with a minimal dict
         session["stats"].setdefault("tokens_avoided_shapeshift", {})[server_id] = mount_cost
 
-    if ctx is not None:
-        with contextlib.suppress(Exception):
-            await ctx.session.send_tool_list_changed()
-        if shapeshift_resources:
-            with contextlib.suppress(Exception):
-                await ctx.session.send_resource_list_changed()
-        if shapeshift_prompts:
-            with contextlib.suppress(Exception):
-                await ctx.session.send_prompt_list_changed()
+    await notify_lists_changed(
+        mcp, ctx, resources=bool(shapeshift_resources), prompts=bool(shapeshift_prompts)
+    )
 
     missing_env: list[str] = []
     with contextlib.suppress(Exception):
@@ -613,14 +608,7 @@ async def shiftback(ctx: Context, kill: bool = True, uninstall: bool = False) ->
         unmounted_entry = _process_pool.get(exact_key) if exact_key else None
     # Lock released — kill/uninstall I/O runs outside the lock
 
-    with contextlib.suppress(Exception):
-        await ctx.session.send_tool_list_changed()
-    if n_res:
-        with contextlib.suppress(Exception):
-            await ctx.session.send_resource_list_changed()
-    if n_prompts:
-        with contextlib.suppress(Exception):
-            await ctx.session.send_prompt_list_changed()
+    await notify_lists_changed(mcp, ctx, resources=bool(n_res), prompts=bool(n_prompts))
 
     extras = []
     if n_res:
@@ -811,8 +799,7 @@ async def craft(
     if name not in session["shapeshift_tools"]:
         session["shapeshift_tools"].append(name)
 
-    with contextlib.suppress(Exception):
-        await ctx.session.send_tool_list_changed()
+    await notify_lists_changed(mcp, ctx)
 
     param_list = ", ".join(params.keys()) if params else "(none)"
     return (
