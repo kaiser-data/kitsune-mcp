@@ -6,6 +6,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+---
+
+## [0.29.0] — 2026-12-23
+
+`test(level="full")` calls fewer tools than before and its scores can change; see below.
+
 ### Fixed
 - **`test(level="full")` could call tools that change data.** It called the first five tools with made-up arguments, whatever they did: a tool named `delete_record` ran with `record_id="test"`. It now calls only tools that look read-only (`readOnlyHint`, else the tool name) and lists the ones it skipped.
 - **`test(level="full")` misjudged results.** It searched the text for "error", so "No errors detected" counted as a failure. It now uses the server's `isError` and shows the error message. `bench()` had the same problem.
