@@ -6,6 +6,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- **`test(level="full")` could call tools that change data.** It called the first five tools with made-up arguments, whatever they did: a tool named `delete_record` ran with `record_id="test"`. It now calls only tools that look read-only (`readOnlyHint`, else the tool name) and lists the ones it skipped.
+- **`test(level="full")` misjudged results.** It searched the text for "error", so "No errors detected" counted as a failure. It now uses the server's `isError` and shows the error message. `bench()` had the same problem.
+- **`test(level="full")` gave full marks for calls that never ran** when a guard policy blocked them all (local servers). Without live calls the schema score now stands alone, and any run that didn't call every tool is marked *incomplete*.
+- **`reload()` dropped a `tools=[...]` selection** and mounted the whole server. It now remounts the same selection, says which selected tools are gone and which other tools exist, and keeps the selection when a remount fails.
+- **Descriptions of mounted tools, resources and prompts were cut at 120 characters**, so the model saw less than it does when the server is installed directly. They are now passed on in full, also for `craft()`. Long descriptions cost more tokens than before.
+
 ---
 
 ## [0.28.4] — 2026-12-22

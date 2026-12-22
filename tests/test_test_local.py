@@ -113,11 +113,11 @@ async def test_no_tools_is_poor(dev_connection):
 async def test_full_mode_calls_tools_on_the_connected_process(dev_connection):
     from kitsune_mcp.tools import exec as exec_mod
 
-    execute = AsyncMock(return_value="sunny")
+    execute = AsyncMock(return_value={"content": [{"type": "text", "text": "sunny"}]})
     with (
         _tools(GOOD_TOOL),
         _no_registry(),
-        patch("kitsune_mcp.transport.PersistentStdioTransport.execute", execute),
+        patch("kitsune_mcp.transport.PersistentStdioTransport.execute_raw", execute),
     ):
         out = await exec_mod.test("dev", level="full")
     execute.assert_awaited_once()
@@ -130,11 +130,13 @@ async def test_full_mode_calls_tools_on_the_connected_process(dev_connection):
 async def test_full_mode_failing_tool_halves_score(dev_connection):
     from kitsune_mcp.tools import exec as exec_mod
 
-    execute = AsyncMock(return_value="Error: boom")
+    execute = AsyncMock(
+        return_value={"content": [{"type": "text", "text": "boom"}], "isError": True}
+    )
     with (
         _tools(GOOD_TOOL),
         _no_registry(),
-        patch("kitsune_mcp.transport.PersistentStdioTransport.execute", execute),
+        patch("kitsune_mcp.transport.PersistentStdioTransport.execute_raw", execute),
     ):
         out = await exec_mod.test("dev", level="full")
     assert out.startswith("Score: 50/100")

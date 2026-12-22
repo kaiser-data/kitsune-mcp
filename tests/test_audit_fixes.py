@@ -279,7 +279,7 @@ class TestBenchTool:
 
         async def fake_execute(tool, args, config):
             call_times[0] += 1
-            return "result"
+            return {"content": [{"type": "text", "text": "result"}]}
 
         with (
             patch("kitsune_mcp.tools._state._registry") as mock_reg,
@@ -288,7 +288,7 @@ class TestBenchTool:
         ):
             mock_reg.get_server = AsyncMock(return_value=srv)
             mock_t = MagicMock()
-            mock_t.execute = fake_execute
+            mock_t.execute_raw = fake_execute
             mock_transport_fn.return_value = mock_t
 
             from kitsune_mcp.tools.exec import bench

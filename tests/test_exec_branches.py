@@ -25,6 +25,8 @@ class _Transport:
             raise self.exc
         return self.result
 
+    execute_raw = execute
+
 
 async def _allow(*a, **k):
     return None
@@ -152,13 +154,13 @@ async def test_fetch_prefers_axon_result(ex, monkeypatch):
 
 async def test_live_calls_skips_guarded_tools_and_reports_exceptions(ex, monkeypatch):
     async def _guard(server_id, tname, args):
-        return "denied\nmore detail" if tname == "danger" else None
+        return "denied\nmore detail" if tname == "get_danger" else None
 
     monkeypatch.setattr(ex, "guard_call", _guard)
-    tools = [{"name": "danger", "inputSchema": {}}, {"name": "boom", "inputSchema": {}}]
+    tools = [{"name": "get_danger", "inputSchema": {}}, {"name": "get_boom", "inputSchema": {}}]
     ok, attempted, lines = await ex._live_calls(
         "pkg", _Transport(exc=RuntimeError("kaput")), tools, {}
     )
     assert (ok, attempted) == (0, 1)
-    assert "⛔ danger() not called — guard: denied" in lines[0]
-    assert "❌ boom() raised exception: kaput" in lines[1]
+    assert "⛔ get_danger() not called — guard: denied" in lines[0]
+    assert "❌ get_boom() raised exception: kaput" in lines[1]

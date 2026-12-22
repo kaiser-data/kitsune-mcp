@@ -29,7 +29,7 @@ def _srv():
 
 async def _bench_with(execute, iterations=5, timeout=None):
     t = MagicMock()
-    t.execute = execute
+    t.execute_raw = execute
     with (
         patch.object(_state._registry, "get_server", AsyncMock(return_value=_srv())),
         patch.object(_state, "transport_for_exec", return_value=t),
@@ -46,7 +46,8 @@ async def test_bench_stops_after_outcome_unknown():
 
     async def execute(tool, args, config):
         calls.append(1)
-        return _outcome_unknown_message(tool, "org/s", "no reply")
+        text = _outcome_unknown_message(tool, "org/s", "no reply")
+        return {"content": [{"type": "text", "text": text}], "isError": True}
 
     out = await _bench_with(execute)
     assert len(calls) == 1
@@ -60,7 +61,7 @@ async def test_bench_stops_after_timeout():
         calls.append(1)
         if len(calls) == 2:
             await asyncio.sleep(5)
-        return "ok"
+        return {"content": [{"type": "text", "text": "ok"}]}
 
     out = await _bench_with(execute, timeout=0.2)
     assert len(calls) == 2

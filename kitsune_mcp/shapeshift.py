@@ -178,7 +178,7 @@ def _make_proxy_tool(
     kwargs: dict[str, Any] = {
         "fn": forward,
         "name": proxy_name or original_name,
-        "description": (tool_schema.get("description") or "")[:120],
+        "description": tool_schema.get("description") or "",
         "parameters": schema,
         "fn_metadata": _func_metadata(_no_args),
         "is_async": True,
@@ -251,7 +251,7 @@ def _make_proxy(
         return await transport.execute(original_name, cleaned, config)
 
     proxy_fn.__name__ = fn_name
-    proxy_fn.__doc__ = (tool_schema.get("description") or "")[:120]
+    proxy_fn.__doc__ = tool_schema.get("description") or ""
     proxy_fn.__signature__ = _inspect.Signature(params, return_annotation=str)  # type: ignore[attr-defined]
     return proxy_fn
 
@@ -305,7 +305,7 @@ def _register_proxy_resources(transport: "BaseTransport", resources: list[dict])
         if not uri or _URI_TEMPLATE_RE.search(uri):
             continue
         name = res.get("name") or uri
-        description = (res.get("description") or "")[:120]
+        description = res.get("description") or ""
         mime_type = res.get("mimeType") or "text/plain"
         _uri, _t = uri, transport
 
@@ -359,7 +359,7 @@ def _register_proxy_prompts(transport: "BaseTransport", prompts: list[dict]) -> 
         name = prompt_schema.get("name", "")
         if not name:
             continue
-        description = (prompt_schema.get("description") or "")[:120]
+        description = prompt_schema.get("description") or ""
         args_schema = prompt_schema.get("arguments", [])
         _proxy = _make_prompt_proxy(transport, name)
 
