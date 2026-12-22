@@ -174,7 +174,10 @@ async def test_invalid_arguments_are_rejected_against_the_real_schema(mounted):
     async with open_client() as client:
         r = await client.call_tool("find_docs", {"query": "q", "mode": "sideways"})
         assert r.is_error
-        assert "sideways" in r.content[0].text
+        # Names the argument and the allowed values. Don't look for the rejected
+        # value itself: mcp 2.4.0 stopped echoing input in validation errors.
+        assert "mode" in r.content[0].text
+        assert "'fast' or 'deep'" in r.content[0].text
 
 
 async def test_downstream_error_keeps_is_error(mounted):
