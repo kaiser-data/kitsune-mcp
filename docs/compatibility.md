@@ -1,3 +1,9 @@
+---
+title: Which MCP clients support tools/list_changed
+description: >-
+  Which MCP clients refresh their tool list on tools/list_changed without a restart: tested results for Claude Code and Claude Desktop, and how to test yours.
+---
+
 # Client Compatibility
 
 Kitsune MCP sends MCP notifications when the tool/resource/prompt list changes — allowing clients to refresh without a restart.

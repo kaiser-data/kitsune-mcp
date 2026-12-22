@@ -1,3 +1,9 @@
+---
+title: Run community MCP servers safely in Docker
+description: >-
+  How Kitsune contains community MCP servers: consent, a hardened Docker container, version pins and call rules, and what it does not protect against.
+---
+
 # Safety model
 
 Reaching into thousands of community servers only works if unknown code can be **contained**. Consent, sandbox, and pins are product features — not footnotes.
