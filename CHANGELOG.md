@@ -8,6 +8,21 @@ All notable changes to this project are documented here.
 
 ---
 
+## [0.28.4] — 2026-12-22
+
+No change to how Kitsune runs: wording, docs and tests only.
+
+### Changed
+- **Positioning: "Hot reload for MCP servers".** Replaces "a dev loop for MCP servers" in the README, docs and package descriptions, because GitHub search didn't find the project for "mcp hot reload". The README now says what that means here: `reload()` starts a new server process, in-memory state is reset, and Kitsune doesn't watch files.
+- README: comparison with reloaderoo, mcpmon and mcp-reloader, including when to pick another tool.
+- Docs: search titles and descriptions for the main pages, Open Graph tags for link previews, and a demo where a new tool appears after `reload()`. The installation page now gives the right number of default tools (10).
+- Package keywords: `mcp-tools`, `mcp-development` and `mcp-testing` replace `mcp-hub`, `mcp-registry` and `mcp-router`; npm also gains `mcp-proxy`.
+
+### Internal
+- A test looked for the rejected value in a validation error, which mcp 2.4.0 no longer includes, so the weekly run against the newest dependencies failed. It now checks for the argument name and its allowed values.
+
+---
+
 ## [0.28.3] — 2026-12-13
 
 ### Fixed
