@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{# Link previews (LinkedIn, Slack, Discord, ...). Material writes title and description only. #}
+{% block extrahead %}
+  {% set t = page.meta.title if page and page.meta and page.meta.title else (page.title if page and page.title else config.site_name) %}
+  {% set d = page.meta.description if page and page.meta and page.meta.description else config.site_description %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ config.site_name }}">
+  <meta property="og:title" content="{{ t | striptags }}">
+  <meta property="og:description" content="{{ d }}">
+  {% if page and page.canonical_url %}<meta property="og:url" content="{{ page.canonical_url }}">{% endif %}
+  <meta property="og:image" content="{{ config.site_url }}assets/logo-400.png">
+  <meta name="twitter:card" content="summary">
+{% endblock %}

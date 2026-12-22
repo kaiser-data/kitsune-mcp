@@ -1,3 +1,9 @@
+---
+title: Tools reference
+description: >-
+  Reference for all Kitsune MCP tools: connect, reload, call, test, shapeshift, search, auth and more, with parameters and examples.
+---
+
 # Tools reference
 
 Every Kitsune tool, its parameters and an example. Signatures match the code
@@ -33,10 +39,10 @@ Tools from the full profile are marked *full profile* below.
 
 ---
 
-## The dev loop
+## Hot reload
 
 Run your own server, call its tools, edit, reload. See the
-[dev loop tutorial](hot-reload.md).
+[hot reload tutorial](hot-reload.md).
 
 ### `connect`
 

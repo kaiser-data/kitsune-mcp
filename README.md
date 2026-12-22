@@ -2,7 +2,7 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/kaiser-data/kitsune-mcp/main/docs/assets/kitsune-logo-reveal.gif" alt="The Kitsune MCP logo builds itself: a fox head appears, seven tool tails fan out one by one, and the fox's eyes light up" width="240" />
   <h1>🦊 Kitsune MCP</h1>
-  <h3>A dev loop for MCP servers.</h3>
+  <h3>Hot reload for MCP servers.</h3>
   <p>Your agent edits a tool, restarts the server and calls it again, in the same session.<br/>
   The client picks up the new schema. No client restart.</p>
   <p>
@@ -15,7 +15,7 @@
     <a href="#releases-you-can-verify"><img src="https://img.shields.io/badge/releases-Sigstore%20signed-2e7d32" alt="Releases signed with Sigstore"/></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT license"/></a>
   </p>
-  <p><a href="#try-it-in-a-minute"><strong>Try it in a minute</strong></a> · <a href="https://kaiser-data.github.io/kitsune-mcp/">Documentation</a> · <a href="https://kaiser-data.github.io/kitsune-mcp/hot-reload/">Dev loop tutorial</a> · <a href="docs/safety.md">Safety model</a></p>
+  <p><a href="#try-it-in-a-minute"><strong>Try it in a minute</strong></a> · <a href="https://kaiser-data.github.io/kitsune-mcp/">Documentation</a> · <a href="https://kaiser-data.github.io/kitsune-mcp/hot-reload/">Hot reload tutorial</a> · <a href="docs/safety.md">Safety model</a></p>
 </div>
 
 <p align="center">
@@ -79,7 +79,7 @@ An MCP client starts each server once and keeps that process. When your agent ed
 | A server you want to try starts as your user: every env var, API keys included, and your home directory. | `shapeshift("pkg", confirm=True)` runs community code in a Docker cage: no host filesystem, read-only root, all capabilities dropped. |
 | A server you need once stays in your config, and its tools in every session. | Mount one tool, use it, `shapeshift()` drops it again. |
 
-## The loop
+## How hot reload works
 
 `connect`, `call` and `reload` are tools, so the agent runs the whole cycle itself:
 
@@ -95,6 +95,22 @@ call("summarize", arguments={"url": "https://example.com"})  # new code, same se
 ```
 
 No Docker needed: `connect()` runs your own server as a plain local process, so the loop stays fast.
+
+What stays alive is your client session, not the server's memory: `reload()` starts a new server process, so in-memory state is reset. Kitsune doesn't watch files; the agent (or you) decides when to reload.
+
+## Compared with other MCP reload tools
+
+Kitsune is not the only way to reload an MCP server. From each project's README, 2026-12-22:
+
+| | Kitsune | [reloaderoo](https://github.com/cameroncooke/reloaderoo) | [mcpmon](https://github.com/neilopet/mcpmon) | [mcp-reloader](https://github.com/mizchi/mcp-reloader) |
+|---|---|---|---|---|
+| What triggers a reload | The agent calls `reload()` | The agent calls `restart_server` | Saving a file | Saving a file |
+| Setup | Add Kitsune once, then `connect()` any server from the session | Wrap each server's command in the client config | Wrap each server's command (`mcpmon setup` does it for you) | Wrap each server's command, or put JavaScript tools in `tools/` |
+| Checking the server | `test()`: schema score with a fix list | CLI commands to list and call tools | Not described | Not described |
+| Trying community servers | Search 6 registries, run them in a Docker cage | Not described | Not described | Not described |
+| Runs on | Python 3.12+ with uv | Node.js 18+ | Node.js 16+ | Node.js |
+
+**Pick mcpmon** if you want a restart on every save and nothing else. **Pick Kitsune** if the agent should decide when to reload, you switch between servers, or you also want to check schemas and try other people's servers.
 
 ## Why not just a script?
 
@@ -133,7 +149,7 @@ claude mcp add -s user kitsune -- uvx kitsune-mcp
 
 Also on PyPI (`pip install kitsune-mcp`, then `"command": "kitsune-mcp"`) and npm (`npx kitsune-mcp`, delegates to `uvx`).
 
-**Requirements:** Python 3.12+ · [uv](https://github.com/astral-sh/uv) · `node`/`npx` for npm-based servers · Docker optional: not used for the dev loop, only to cage community servers. Without it, community servers need an explicit opt-out.
+**Requirements:** Python 3.12+ · [uv](https://github.com/astral-sh/uv) · `node`/`npx` for npm-based servers · Docker optional: not used for hot reload, only to cage community servers. Without it, community servers need an explicit opt-out.
 
 ## Examples
 

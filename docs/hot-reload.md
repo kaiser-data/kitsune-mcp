@@ -1,4 +1,10 @@
-# Dev loop tutorial
+---
+title: Hot reload an MCP server without restarting Claude Code
+description: >-
+  How to reload an MCP server after a code change without restarting Claude Code: connect, edit, reload, call again. Tutorial with a demo server.
+---
+
+# Hot reload an MCP server without restarting the client
 
 Let your agent fix and re-test its own MCP tool, without restarting the
 client. `reload()` restarts your server's process on the new code and

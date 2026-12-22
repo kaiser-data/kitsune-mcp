@@ -1,3 +1,9 @@
+---
+title: Agent patterns for testing MCP servers
+description: >-
+  Recipes for agents that build or evaluate MCP servers: test your own server, check a community server before relying on it, and more.
+---
+
 # Agent patterns
 
 Recipes that combine Kitsune's tools. Tools marked *full profile* in the
@@ -5,7 +11,7 @@ Recipes that combine Kitsune's tools. Tools marked *full profile* in the
 
 ## Test the server you're building
 
-The dev loop. Your agent runs, fixes and re-runs its own tool without anyone
+Hot reload in practice. Your agent runs, fixes and re-runs its own tool without anyone
 restarting the client:
 
 ```python
@@ -20,7 +26,7 @@ call("summarize", arguments={"url": "https://example.com"})  # check the fix
 release("dev")  # when done
 ```
 
-Full walkthrough with a planted bug: [dev loop tutorial](hot-reload.md).
+Full walkthrough with a planted bug: [hot reload tutorial](hot-reload.md).
 
 ## Check a server before you rely on it
 

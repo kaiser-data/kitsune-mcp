@@ -1,12 +1,14 @@
 ---
 template: home.html
-title: Kitsune MCP
+title: Hot reload for MCP servers
+description: >-
+  Edit an MCP tool, reload the server and call it again in the same Claude Code session. No client restart. Open source, installs with one command.
 hide:
   - navigation
   - toc
 ---
 
-## The dev loop
+## Hot reload for MCP servers
 
 Your agent edits an MCP tool, but the client still runs the old code.
 Kitsune makes the server restart a tool call, so the agent tests its own fix
@@ -26,7 +28,7 @@ and the client picks up the new schema.
 <div class="ks-uses" markdown>
 
 <div markdown>
-### Run the dev loop
+### Hot reload your server
 
 `connect`, edit, `reload`, call. The server restarts, the client doesn't.
 
@@ -44,7 +46,7 @@ Community servers from 6 registries. Mount one tool, use it, drop it.
 <div markdown>
 ### Run community code safely
 
-npm and PyPI packages run in a locked-down Docker container when Docker is installed. Optional: the dev loop for your own server never needs it.
+npm and PyPI packages run in a locked-down Docker container when Docker is installed. Optional: hot reload for your own server never needs it.
 
 [Safety](safety.md)
 </div>

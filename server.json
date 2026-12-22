@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.kaiser-data/kitsune-mcp",
-  "description": "Dev loop for MCP servers: edit, reload, call again. Same session, no client restart.",
+  "description": "Hot reload for MCP servers: edit a tool, reload, call it again. Same session, no client restart.",
   "repository": {
     "url": "https://github.com/kaiser-data/kitsune-mcp",
     "source": "github"

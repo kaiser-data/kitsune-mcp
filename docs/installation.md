@@ -1,3 +1,9 @@
+---
+title: Install Kitsune MCP in Claude Code, Cursor and VS Code
+description: >-
+  Install Kitsune MCP with one command in Claude Code, or with a short JSON config in Claude Desktop, Cursor, VS Code and other MCP clients.
+---
+
 # Installation
 
 Kitsune is one MCP server. Add it to your client once; everything else
@@ -92,12 +98,12 @@ servers.
 ## Check that it works
 
 Start a new session and ask your agent to call `status()`. It lists the
-registries Kitsune can reach and the tools it registered: 9 in the default
+registries Kitsune can reach and the tools it registered: 10 in the default
 lean profile. To turn on every tool, set `KITSUNE_TOOLS=all`; see
 [tool profiles](tools.md#tool-profiles).
 
 ## Next
 
-- [Dev loop tutorial](hot-reload.md): let your agent test the server it's
+- [Hot reload tutorial](hot-reload.md): let your agent test the server it's
   building
 - [Quickstart](quickstart.md): borrow a server you never configured
