@@ -1,6 +1,6 @@
 {
   "name": "kitsune-mcp",
-  "version": "0.28.3",
+  "version": "0.28.4",
   "description": "Hot reload for MCP servers: your agent edits a tool, reloads the server and calls it again in the same session, no client restart. Also mounts community servers from 6 registries, caged in Docker.",
   "mcpName": "io.github.kaiser-data/kitsune-mcp",
   "bin": {
