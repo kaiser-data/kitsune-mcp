@@ -106,7 +106,7 @@ class TestMakeProxy:
         fn = _make_proxy("test-server", schema, transport, {})
         assert inspect.iscoroutinefunction(fn)
 
-    def test_proxy_doc_truncated_to_120_chars(self):
+    def test_proxy_doc_is_the_full_description(self):
         long_desc = "A" * 200
         schema = {
             "name": "tool",
@@ -115,7 +115,7 @@ class TestMakeProxy:
         }
         transport = self._make_transport()
         fn = _make_proxy("test-server", schema, transport, {})
-        assert len(fn.__doc__) <= 120
+        assert fn.__doc__ == long_desc
 
     async def test_proxy_drops_none_optionals_before_forwarding(self):
         """When the client omits optional non-string params, the proxy fills

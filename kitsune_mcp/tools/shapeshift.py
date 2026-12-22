@@ -315,7 +315,7 @@ async def shapeshift(
                 _state._do_shed()
                 session["current_form_local_install"] = None
 
-                return await _commit_shapeshift(
+                out = await _commit_shapeshift(
                     server_id,
                     transport,
                     raw_tools,
@@ -325,6 +325,9 @@ async def shapeshift(
                     json.dumps(cmd, sort_keys=True),
                     "\n⚠️  Source: pool connection (local — verify command before use)",
                 )
+                if not out.startswith("❌"):
+                    conn["mounted_tools"] = tools  # reload() mounts the same selection
+                return out
 
     # Registry path — source controls which registries/transports are preferred
     if source == "smithery":
@@ -745,7 +748,7 @@ def _make_endpoint_proxy(
             return f"Error calling {url}: {e}"
 
     _endpoint_proxy.__name__ = name
-    _endpoint_proxy.__doc__ = description[:120]
+    _endpoint_proxy.__doc__ = description
     _endpoint_proxy.__signature__ = _inspect.Signature(py_params, return_annotation=str)  # type: ignore[attr-defined]
     return _endpoint_proxy
 
@@ -1057,7 +1060,13 @@ async def reload(name: str, ctx: Context | None = None) -> str:
             f"Fix the error, then reload('{label}') again."
         )
 
-    mount_out = await shapeshift(label, ctx)
+    # Remount what was mounted: a tools=[...] selection must survive the reload,
+    # also one that fails because every selected tool is gone for now.
+    selected = conn.get("mounted_tools")
+    fresh = session["connections"].get(found_key, {})
+    if selected:
+        fresh["mounted_tools"] = selected
+    mount_out = await shapeshift(label, ctx, tools=selected)
     if mount_out.startswith("❌"):
         return f"Restarted: {label} ({old}), but remount failed\n\n{connect_out}\n\n{mount_out}"
     stale_note = _stale_build_note(shlex.split(command))
@@ -1066,8 +1075,20 @@ async def reload(name: str, ctx: Context | None = None) -> str:
     return (
         f"Reloaded: {label} ({old}, restarted, remounted){stale_note}\n\n"
         f"{connect_out}\n\n"
-        f"Remounted:\n{mount_out}"
+        f"Remounted:\n{mount_out}{_selection_note(label, selected, fresh.get('tools', []))}"
     )
+
+
+def _selection_note(label: str, selected: list[str] | None, available: list[str]) -> str:
+    """What a tools=[...] selection leaves out after a reload, or ''."""
+    if not selected:
+        return ""
+    gone = [t for t in selected if t not in available]
+    other = [t for t in available if t not in selected]
+    note = f"\n\n⚠️  No longer on the server: {', '.join(gone)}" if gone else ""
+    if other:
+        note += f"\n\nNot mounted: {', '.join(other)}. shapeshift('{label}') mounts everything."
+    return note
 
 
 @mcp.tool()

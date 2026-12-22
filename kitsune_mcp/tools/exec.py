@@ -19,12 +19,13 @@ from kitsune_mcp.constants import (
     TRUST_MEDIUM,
 )
 from kitsune_mcp.credentials import _credentials_guide
-from kitsune_mcp.guard import guard_call
+from kitsune_mcp.guard import guard_call, looks_read_only
 from kitsune_mcp.session import session
 from kitsune_mcp.tools import _state
 from kitsune_mcp.transport import OUTCOME_UNKNOWN, BaseTransport, _process_pool
 from kitsune_mcp.utils import (
     _estimate_tokens,
+    _extract_content,
     _is_safe_url,
     _resolves_private,
     _ssrf_safe_request,
@@ -205,6 +206,8 @@ async def fetch(url: str, intent: str = "") -> str:
 
 # Points available from the static registry checks in test(): 15+5+5+15+10+10.
 _REGISTRY_CHECKS_MAX = 60
+# Live calls test(level="full") makes at most.
+_MAX_LIVE_CALLS = 5
 
 
 def _grade(score: int) -> str:
@@ -220,10 +223,15 @@ def _grade(score: int) -> str:
 async def _live_calls(
     server_id: str, transport: BaseTransport, tools: list[dict], config: dict
 ) -> tuple[int, int, list[str]]:
-    """Call up to 5 tools with dummy required args. Returns (ok, attempted, lines)."""
+    """Call up to 5 tools with dummy required args. Returns (ok, attempted, lines).
+
+    Only tools that look read-only are called: the arguments are made up, so a
+    tool that writes or deletes would do it to something arbitrary.
+    """
     ok = attempted = 0
     lines: list[str] = []
-    for t in tools[:5]:
+    safe = [t for t in tools if looks_read_only(t)]
+    for t in safe[:_MAX_LIVE_CALLS]:
         tname = t.get("name", "")
         props, required = _state._extract_tool_schema(t)
         dummy_args = {
@@ -237,17 +245,47 @@ async def _live_calls(
             continue
         attempted += 1
         try:
-            result = await asyncio.wait_for(
-                transport.execute(tname, dummy_args, config), timeout=TIMEOUT_STDIO_TOOL
+            raw = await asyncio.wait_for(
+                transport.execute_raw(tname, dummy_args, config), timeout=TIMEOUT_STDIO_TOOL
             )
-            if "error" not in result.lower() and "failed" not in result.lower()[:50]:
+            if raw.get("isError"):
+                reason = " ".join(_extract_content(raw).split())
+                lines.append(f"  ⚠️  {tname}() returned an error: {reason:.120}")
+            else:
                 ok += 1
                 lines.append(f"  ✅ {tname}() callable")
-            else:
-                lines.append(f"  ⚠️  {tname}() returned error")
         except Exception as e:
             lines.append(f"  ❌ {tname}() raised exception: {e!s:.60}")
+    unsafe = [t.get("name", "?") for t in tools if not looks_read_only(t)]
+    if unsafe:
+        lines.append(
+            f"  ⏭️  Not called, may change data: {_name_list(unsafe)}. Set readOnlyHint=True on "
+            "a tool that only reads, or call() it yourself with real arguments."
+        )
+    if len(safe) > _MAX_LIVE_CALLS:
+        rest = [t.get("name", "?") for t in safe[_MAX_LIVE_CALLS:]]
+        lines.append(f"  ⏭️  Not called, limit of {_MAX_LIVE_CALLS}: {_name_list(rest)}")
+    lines.append(
+        f"Live calls: {ok}/{attempted} succeeded, {attempted} of {len(tools)} tools called"
+    )
     return ok, attempted, lines
+
+
+def _name_list(names: list[str], limit: int = 8) -> str:
+    more = f" and {len(names) - limit} more" if len(names) > limit else ""
+    return ", ".join(names[:limit]) + more
+
+
+def _full_score(static: int, ok: int, attempted: int, total: int) -> tuple[int, str]:
+    """(score, note) for full mode from a static score out of 100.
+
+    Live calls are half the score. If none ran there is nothing to score, so
+    the static score stands alone; a call that didn't run is never a success.
+    """
+    if attempted == 0:
+        return static, f" — incomplete: 0 of {total} tools called, schema checks only"
+    note = "" if attempted == total else f" — incomplete: {attempted} of {total} tools called"
+    return round(static / 2 + 50 * ok / attempted), note
 
 
 def _definition_checks(tools: list[dict]) -> tuple[int, list[str], list[str]]:
@@ -326,17 +364,17 @@ async def _test_local(server_id: str, pool_key: str, level: str) -> str:
         )
     defs_score, checks, fixes = _definition_checks(tools)
     score = 30 + defs_score
+    note = ""
     checks.insert(0, f"✅ tools/list responded with {len(tools)} tools (+30/30)")
 
     if level == "full":
         ok, attempted, lines = await _live_calls(server_id, transport, tools, {})
         checks.append("\n--- FULL MODE: live tool calls (half the score) ---")
         checks.extend(lines)
-        call_part = 50 if attempted == 0 else round(50 * ok / attempted)
-        score = round(score / 2) + call_part
+        score, note = _full_score(score, ok, attempted, len(tools))
 
     grade = _grade(score)
-    out = f"Score: {score}/100 ({grade}) — {header}\n\n" + "\n".join(checks)
+    out = f"Score: {score}/100 ({grade}) — {header}{note}\n\n" + "\n".join(checks)
     if fixes:
         shown = fixes[:15]
         more = f"\n  … and {len(fixes) - 15} more" if len(fixes) > 15 else ""
@@ -349,7 +387,7 @@ async def _test_local(server_id: str, pool_key: str, level: str) -> str:
 async def test(server_id: str, level: str = "basic") -> str:
     """Quality-score a server 0–100, registry id or a connect()'d alias (your own server).
 
-    level: 'basic' (schema checks) or 'full' (also live calls). For a local server the
+    level: 'basic' (schema checks) or 'full' (also calls read-only tools). For a local server the
     result includes a fix list of weak tool definitions.
     """
     local_key = _live_connection_key(server_id)
@@ -430,6 +468,8 @@ async def test(server_id: str, level: str = "basic") -> str:
     # to half of it in full mode, where live calls make up the other half, the
     # same split as test() on a connect()'d server.
     checks.append(f"Static checks: {score}/{_REGISTRY_CHECKS_MAX}")
+    score = round(score * 100 / _REGISTRY_CHECKS_MAX)
+    note = ""
     if level == "full" and tools:
         checks.append("\n--- FULL MODE: live tool calls (half the score) ---")
         resolved_config, _ = _state._resolve_config(srv.credentials, {})
@@ -437,14 +477,11 @@ async def test(server_id: str, level: str = "basic") -> str:
         transport_obj = _state.transport_for_exec(server_id, srv)
         ok, attempted, lines = await _live_calls(server_id, transport_obj, tools, resolved_config)
         checks.extend(lines)
-        call_part = round(50 * ok / attempted) if attempted else 0
-        score = round(score * 50 / _REGISTRY_CHECKS_MAX) + call_part
-    else:
-        score = round(score * 100 / _REGISTRY_CHECKS_MAX)
+        score, note = _full_score(score, ok, attempted, len(tools))
 
     grade = _grade(score)
 
-    header = f"Score: {score}/100 ({grade}) — {server_id}"
+    header = f"Score: {score}/100 ({grade}) — {server_id}{note}"
     return header + "\n\n" + "\n".join(checks) + f"\n\nGrade: {grade}"
 
 
@@ -480,21 +517,19 @@ async def bench(
     for i in range(iterations):
         t0 = time.monotonic()
         try:
-            result = await asyncio.wait_for(
-                transport_obj.execute(tool_name, args, resolved_config), timeout=TIMEOUT_STDIO_TOOL
+            raw = await asyncio.wait_for(
+                transport_obj.execute_raw(tool_name, args, resolved_config),
+                timeout=TIMEOUT_STDIO_TOOL,
             )
             elapsed_ms = (time.monotonic() - t0) * 1000
-            _r = result.lower()
-            if OUTCOME_UNKNOWN in _r:
+            failed = bool(raw.get("isError"))
+            if failed and OUTCOME_UNKNOWN in _extract_content(raw).lower():
                 # This call may have run without a reply: sending the next one
                 # could repeat it on a server that is already struggling.
                 errors.append(f"call {i + 1}: outcome unknown — stopped here")
                 stopped = True
                 break
-            if any(
-                kw in _r
-                for kw in ("error", "auth failed", "failed to connect", "timeout connecting")
-            ):
+            if failed:
                 errors.append(f"call {i + 1}: tool returned error")
             elif i == 0 and isinstance(transport_obj, _state.PersistentStdioTransport):
                 boot_ms = elapsed_ms  # exclude boot from latency stats

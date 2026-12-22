@@ -294,6 +294,19 @@ def _access(tool: str) -> str:
     return "read" if words & _READ_VERBS and not words & _WRITE_VERBS else "write"
 
 
+def looks_read_only(tool: dict) -> bool:
+    """Whether a tool probably changes nothing: its own annotations, else its name.
+
+    Both are hints from the server, not proof.
+    """
+    hints = tool.get("annotations")
+    hints = hints if isinstance(hints, dict) else {}
+    if isinstance(hints.get("readOnlyHint"), bool):
+        return hints["readOnlyHint"]
+    name = re.sub(r"(?<=[a-z])(?=[A-Z])", "_", tool.get("name", ""))  # getUser → get_User
+    return hints.get("destructiveHint") is not True and _access(name) == "read"
+
+
 def _looks_like_path(value: str) -> bool:
     v = value.strip()
     return v.startswith(("/", "~", "./", "../")) or (len(v) > 2 and v[1] == ":" and v[2] in "/\\")

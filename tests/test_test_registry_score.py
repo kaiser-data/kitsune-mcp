@@ -35,7 +35,7 @@ def _server(n_tools):
         url="",
         install_cmd=["npx", "-y", "good-server"],
         credentials={},
-        tools=[_tool(f"tool_{i}") for i in range(n_tools)],
+        tools=[_tool(f"get_{i}") for i in range(n_tools)],
         token_cost=0,
     )
 
@@ -44,11 +44,13 @@ def _score(out: str) -> int:
     return int(out.split("Score: ", 1)[1].split("/100", 1)[0])
 
 
-async def _run(level, n_tools=5, call_result="ok"):
+async def _run(level, n_tools=5, is_error=False):
     from kitsune_mcp.tools.exec import test as quality_test
 
     transport = AsyncMock()
-    transport.execute = AsyncMock(return_value=call_result)
+    transport.execute_raw = AsyncMock(
+        return_value={"content": [{"type": "text", "text": "x"}], "isError": is_error}
+    )
     with (
         patch("kitsune_mcp.tools._state._registry") as reg,
         patch("kitsune_mcp.tools._state.transport_for_exec", return_value=transport),
@@ -79,5 +81,5 @@ async def test_full_mode_small_server_is_not_penalised_for_tool_count():
 
 @pytest.mark.asyncio
 async def test_full_mode_failing_calls_cost_half_the_score():
-    out = await _run("full", call_result="error: boom")
+    out = await _run("full", is_error=True)
     assert _score(out) == 50, out

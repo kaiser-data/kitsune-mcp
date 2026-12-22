@@ -70,6 +70,8 @@ reload(name)
 
 Restart a persistent connection on fresh code and remount its tools, in one
 call. Replaces the manual `release()` + `connect()` + `shapeshift()` cycle.
+If you mounted a selection with `shapeshift("dev", tools=[...])`, only that
+selection is remounted; the reply lists new tools and ones that are gone.
 
 ```python
 reload("dev")
@@ -315,7 +317,7 @@ key("EXA_API_KEY", "sk-...")
 test(server_id, level="basic")
 ```
 
-Score a server from 0 to 100. `basic` checks schemas; `full` makes live calls.
+Score a server from 0 to 100. `basic` checks schemas; `full` also calls tools.
 
 `server_id` can be a registry id or the alias of a server you `connect()`ed, which is
 usually the one you are building. For a local server the score covers what you can fix:
@@ -326,8 +328,15 @@ name clashes with Kitsune's own tools. The result ends with a fix list, one line
 connect("uv run server.py", name="dev")
 test("dev")  # Score: 80/100 (Good) — dev (local) … get_weather.city: add a parameter description
 reload("dev")  # after fixing it
-test("dev", "full")  # also calls each tool; live calls are half the score
+test("dev", "full")  # also calls read-only tools; live calls are half the score
 ```
+
+`full` makes up the arguments, so it calls at most five tools and only those that look
+read-only: `readOnlyHint=True`, or no hint and a name like `get_…`, `list_…` or
+`search_…`. Hints and names come from the server and prove nothing, so don't run `full`
+against a server connected to real data. Tools it didn't call are listed, and the score is
+marked *incomplete*. If no tool was called, you get the schema score alone.
+A call fails when the server says so (`isError`), not because its text mentions an error.
 
 ### `bench` *full profile*
 
