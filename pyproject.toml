@@ -65,7 +65,7 @@ dev = [
     # unbounded pin means CI formats differently from the committed tree.
     "ruff>=0.17.5,<0.18",
     # Type-check gate in CI (`mypy kitsune_mcp`); minor-pinned like ruff.
-    "mypy>=2.4,<2.5",
+    "mypy>=2.4,<2.6",
     "respx>=0.21.0",
     # Needed so the suite actually exercises the WebSocket transport rather
     # than skipping it (tests patch `websockets.connect`).
