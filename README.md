@@ -45,7 +45,7 @@
 
 The name: like the nine-tailed fox, Kitsune takes a server's form and casts it off again.
 
-`craft()` comes with `KITSUNE_TOOLS=all`. Community packages are those found directly on npm, PyPI or GitHub. Their cage needs Docker; without it, Kitsune refuses to start them until you opt out (`sandbox=False` or `KITSUNE_SANDBOX=off`). Servers listed in the official repo, the MCP Registry or Glama run directly, see [Safety](#safety).
+`craft()` comes with `KITSUNE_TOOLS=all`. Community packages are npm, PyPI and GitHub launches, including everything Glama lists that runs on your machine. Their cage needs Docker; without it, Kitsune refuses to start them until you opt out (`sandbox=False` or `KITSUNE_SANDBOX=off`). The official servers Kitsune curates and packages from the MCP Registry run directly, see [Safety](#safety).
 
 ## Try it in a minute
 
@@ -235,7 +235,7 @@ Reaching thousands of community servers only works if unknown code can be contai
 
 - **Consent first.** npm, PyPI and GitHub sources need `confirm=True`, including GitHub installs found through other registries. The model can set that flag itself, so real approval belongs in your client's tool-approval UI.
 - **Docker cage by default** for the same sources, fail-closed (no Docker → refused until you opt out): no host filesystem, read-only root, `--cap-drop ALL`, `no-new-privileges`, memory and PID limits. Credentials are passed by name, never in argv. Network stays on, so packages can install.
-- **Listed servers run directly.** A local server listed in the official repo, the MCP Registry or Glama starts as your user, without `confirm` or cage, unless it installs from GitHub. `sandbox=True` cages one npx or uvx launch, `KITSUNE_SANDBOX=all` all of them.
+- **What runs without a cage.** Two groups start as your user, without `confirm` or cage: the official servers Kitsune curates, and npm or PyPI packages that come from an MCP Registry entry. Hosted servers start nothing on your machine. `sandbox=True` cages one npx or uvx launch, `KITSUNE_SANDBOX=all` all of them.
 - **Version pins (TOFU).** A later malicious publish doesn't silently replace a version you already ran.
 - **`connect()` is for your own code.** It runs the command it is given, as your user, with no consent gate and no cage. Approve `connect` calls in your client.
 
