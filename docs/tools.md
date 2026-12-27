@@ -60,7 +60,11 @@ shapeshift("dev")  # mount its tools as native tools
 ```
 
 `inherit_stderr=True` lets the server's own log output through to Kitsune's
-stderr, which is where you'll see tracebacks. `inherit_stderr=False` discards it.
+stderr. If the server doesn't start, the reply also shows its last lines (at
+most 20), so the agent sees the traceback. Secrets from Kitsune's environment
+and common token formats are redacted, but a secret the server prints from
+another source can still appear. `inherit_stderr=False` discards the output, and
+then nothing is shown.
 
 ### `reload`
 

@@ -36,6 +36,7 @@ from kitsune_mcp.constants import (
     TIMEOUT_STDIO_TOOL,
 )
 from kitsune_mcp.session import _save_state, session
+from kitsune_mcp.stderr_tail import StderrTail
 from kitsune_mcp.utils import (
     _clean_truncate,
     _estimate_tokens,
@@ -1313,7 +1314,8 @@ class PersistentStdioTransport(BaseTransport):
     """Execute tool calls on a long-lived stdio subprocess.
 
     The process is shared across calls via _process_pool, keyed by install_cmd.
-    stderr is inherited from parent by default.
+    stderr is inherited from parent by default. With capture_stderr it still goes
+    there, and stderr_note() can say what the server wrote last.
     Each pool entry has an asyncio.Lock to serialize concurrent calls.
     """
 
@@ -1323,9 +1325,12 @@ class PersistentStdioTransport(BaseTransport):
         inherit_stderr: bool = True,
         probe_env: dict | None = None,
         extra_env: dict | None = None,
+        capture_stderr: bool = False,
     ):
         self.install_cmd = install_cmd
         self.inherit_stderr = inherit_stderr
+        self.capture_stderr = capture_stderr and inherit_stderr
+        self._stderr_tail: StderrTail | None = None
         # When probe_env is set, the subprocess starts with that env instead
         # of inheriting the host's. Pool key is suffixed so probe processes
         # never satisfy production tool calls (which expect full host env).
@@ -1361,14 +1366,18 @@ class PersistentStdioTransport(BaseTransport):
             _validate_install_cmd(self.install_cmd)
         except ValueError as e:
             raise RuntimeError(str(e)) from e
+        # Not inherited → discarded. A PIPE nobody reads fills up and blocks the
+        # server mid-write; StderrTail reads its own until the server is gone.
+        stderr = None if self.inherit_stderr else asyncio.subprocess.DEVNULL
+        self._stderr_tail = StderrTail() if self.capture_stderr else None
+        if self._stderr_tail:
+            stderr = self._stderr_tail.write_fd
         try:
             proc = await asyncio.create_subprocess_exec(
                 *self.install_cmd,
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
-                # Not inherited → discarded. A PIPE nobody reads fills up and
-                # blocks the server mid-write.
-                stderr=None if self.inherit_stderr else asyncio.subprocess.DEVNULL,
+                stderr=stderr,
                 limit=STDIO_BUFFER_LIMIT,
                 env=self._spawn_env(),
                 **_SUBPROC_SPAWN_KWARGS,
@@ -1377,6 +1386,9 @@ class PersistentStdioTransport(BaseTransport):
             raise RuntimeError(f"Cannot find '{self.install_cmd[0]}'. Is it installed?") from None
         except Exception as e:
             raise RuntimeError(f"Failed to start {self.install_cmd[0]}: {e}") from e
+        finally:
+            if self._stderr_tail:
+                self._stderr_tail.close_write_end()
 
         entry = _PoolEntry(
             proc=proc,
@@ -1413,6 +1425,11 @@ class PersistentStdioTransport(BaseTransport):
         entry.dotenv_revision = _creds._dotenv_revision
         _process_pool[self._pool_key] = entry
         return entry
+
+    async def stderr_note(self) -> str:
+        """After a failed start: the last lines the server wrote to stderr, or ''."""
+        lines = await self._stderr_tail.excerpt() if self._stderr_tail else ""
+        return f"\n\nLast lines of the server's stderr:\n{lines}" if lines else ""
 
     async def _get_or_start(self) -> _PoolEntry:
         """Return existing live pool entry or start a new one.

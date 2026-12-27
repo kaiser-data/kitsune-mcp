@@ -90,7 +90,7 @@ run("mcp-server-fetch", "fetch", {"url": "https://example.com"})
 1. First call: spawns process, runs MCP handshake, stores in `_process_pool`
 2. Subsequent calls: reuses existing process (serialized with asyncio.Lock)
 3. Auto-reconnects once if process dies
-4. `stderr=None` — inherits parent stderr so audio errors surface
+4. Server stderr goes to Kitsune's stderr so audio errors surface. For `connect()` and `reload()` it passes through a pipe that a thread always drains, so a failed start can show the last lines
 
 **Example:**
 ```python

@@ -137,7 +137,9 @@ Tools don't appear in the client
     [Check your client](compatibility.md).
 
 Server crashes on start
-:   The traceback is in Kitsune's stderr. Fix it, then `reload("dev")`.
+:   `reload()` and `connect()` show the last lines of the server's stderr,
+    usually the traceback. Fix it, then `reload("dev")`. The full output is in
+    Kitsune's own stderr, which most clients write to a log file.
 
 `reload()` still runs the old code
 :   You probably launched with `uvx --from .`, which serves a cached build.
