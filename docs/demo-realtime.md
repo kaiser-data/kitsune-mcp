@@ -4,7 +4,7 @@ Three acts, each showing something native Tool Search **cannot** do, because eac
 needs code executed at runtime, not just tool schemas deferred:
 
 1. [**Developing an MCP server live**](#act-1) — edit → reload → test, no restart
-2. [**Executing a long-tail server**](#act-2) — Glama / hosted HTTP, nothing pre-installed
+2. [**Executing a long-tail server**](#act-2) — community package / hosted HTTP, nothing pre-installed
 3. [**The guardrails holding**](#act-3) — running unknown code, with honest limits
 
 Every block is a real tool call. Outputs are representative — abbreviated for the
@@ -87,7 +87,7 @@ call("summarize", arguments={"url": "https://example.com"})
 
 ## Act 2
 
-### Executing a long-tail server — Glama & hosted HTTP (≈ 40 s)
+### Executing a long-tail server — community package & hosted HTTP (≈ 40 s)
 
 **The pain we're killing:** you need a capability that lives in one of thousands of
 servers you were never going to add to your config. Native deferral can't help —
@@ -97,27 +97,23 @@ the server isn't configured. Kitsune discovers and runs it on demand.
 
 ```python
 # Search a specific registry
-search("pdf extraction", registry="glama")
+search("calculator", registry="pypi")
 ```
 ```
-1. mcp-pdf-tools        ⚠ glama (community)   ~7 tools   npx
-2. pdf-reader-mcp       ⚠ npm (community)     ~4 tools   npx
-   (2 community sources gated — pass confirm=True to run)
+SERVERS — 'calculator' (3 found)
+
+mcp-server-calculator | mcp-server-calculator — A Model Context Protocol server for calculating | pypi/stdio | ⚠️  community — may need creds | ready: high
+calculator-mcp | calculator-mcp — MCP server that gives you calculator tools | pypi/stdio | ⚠️  community — may need creds | ready: high
+mcp-calculator | mcp-calculator — Add your description here | pypi/stdio | ⚠️  community — may need creds | ready: high
 ```
 
 Community source, so Kitsune asks for one explicit confirm before it executes
-anything (see [Act 3](#act-3) for why):
+anything (see [Act 3](#act-3) for why). The package then starts in a hardened
+Docker cage without access to your files, so Docker has to be running:
 
 ```python
-shapeshift("mcp-pdf-tools", confirm=True)
-```
-```
-Registered 7 tools: extract_text, extract_tables, get_metadata, …
-⚠️  Source: glama via local npx/uvx (community — not verified by official MCP registry) (2.1s  — warm calls will be instant)
-```
-
-```python
-call("extract_text", arguments={"path": "q3-report.pdf"})
+shapeshift("mcp-server-calculator", confirm=True)
+call("calculate", arguments={"expression": "sqrt(144) + 2^10"})
 shapeshift()  # done — process released, tools dropped
 ```
 
@@ -129,7 +125,7 @@ call("web_search_exa", arguments={"query": "MCP registry growth 2026"})
 shapeshift()
 ```
 
-**CAPTION:** *Local npx server and a remote hosted server — same three calls.
+**CAPTION:** *A caged PyPI server and a remote hosted server — same three calls.
 Neither was in your config. Neither needed a restart.*
 
 **TITLE CARD:** *Thousands of servers. Summoned, used, released.*
@@ -146,63 +142,78 @@ honest about where they stop: they reduce risk, they are not a full sandbox.
 
 **[SCREEN — agent session]**
 
-**Guard 1 — trust gate.** A community server won't run on a bare mount:
+**Guard 1 — trust gate.** A package found directly on npm, PyPI or GitHub won't
+run on a bare mount:
 
 ```python
-shapeshift("some-random-npm-server")
+shapeshift("mcp-server-calculator")
 ```
 ```
-⚠️  'some-random-npm-server' is from npm (community — not verified by the
-    official MCP registry).
-To proceed: shapeshift('some-random-npm-server', confirm=True)
+⚠️  'mcp-server-calculator' is from pypi (community — not verified by the official MCP registry).
+Credentials: ⚠️  community — may need creds
+To proceed: shapeshift('mcp-server-calculator', confirm=True)
+  ↳ runs caged in Docker by default (no host filesystem) when Docker is available.
+To run uncaged instead: shapeshift('mcp-server-calculator', confirm=True, sandbox=False)
 To always trust community: the user sets KITSUNE_TRUST=community in ~/.kitsune/.env
 ```
-**CAPTION:** *No arbitrary code runs without an explicit, logged consent.*
 
-**Guard 2 — command injection blocked.** A malicious server id can't smuggle a
-shell command into the spawn:
+The model can set `confirm=True` itself, so real approval belongs in your
+client's tool-approval prompt. Servers listed in the official repo, the MCP
+Registry or Glama skip this gate, unless they install from GitHub.
 
-```python
-connect("uvx legit-server ; rm -rf ~", name="evil")
-```
-```
-Error: Shell metacharacter in command: 'uvx legit-server ; rm -rf ~'
-```
-**CAPTION:** *Install commands are validated before a subprocess is ever spawned.*
+**CAPTION:** *Community packages don't start without `confirm=True`.*
 
-**Guard 3 — SSRF blocked.** A server (or a redirect it follows) can't pivot to
-your internal network. Requests are HTTPS-only, and any host that resolves to a
-private, loopback, or otherwise non-public address is refused — including on
-redirect hops, which are each re-validated:
+**Guard 2 — no shell.** Kitsune splits a command into arguments and starts the
+program directly. A `;`, `|` or `$()` in an argument is plain text, not a second
+command. A program name that contains one is refused:
 
 ```python
-call("fetch", arguments={"url": "https://10.0.0.5/admin"})
+connect("uvx;echo some-server", name="odd")
 ```
 ```
-Blocked: 'https://10.0.0.5/admin' resolves to a private/loopback address.
-Set KITSUNE_ALLOW_LOCAL_FETCH=1 to allow.
+Shell metacharacter in command: 'uvx;echo'
 ```
+**CAPTION:** *No shell, so nothing to inject into. What the program itself does
+is up to the program: `connect()` is for your own code.*
+
+**Guard 3 — SSRF blocked.** Kitsune's own `fetch()` and the tools you `craft()`
+(both need `KITSUNE_TOOLS=all`) can't reach your internal network. Requests are
+HTTPS-only, and any host that resolves to a private, loopback, or otherwise
+non-public address is refused — including on redirect hops, which are each
+re-validated:
+
+```python
+fetch("https://10.0.0.5/admin")
+```
+```
+Blocked: 'https://10.0.0.5/admin' resolves to a private address, or does not resolve.
+Set KITSUNE_ALLOW_LOCAL_FETCH=1 to allow local URLs.
+```
+
+This covers Kitsune's requests, not those of a mounted server.
+
 **CAPTION:** *No cloud-metadata theft, no localhost pivots — even via redirect.*
 
-**Guard 4 — isolation + caps.** When a server *does* run, it's constrained (but
-note: stdio isolation is *not* a security sandbox — the process runs as your user):
+**Guard 4 — the Docker cage.** Where a server runs depends on where it was found:
 
 ```
-• stdio servers  → separate OS subprocess (isolated from Kitsune's memory,
-                   but runs with YOUR permissions — files, network, env)
-• docker servers → docker run --rm -i --memory 512m --pids-limit 512
-                   --cap-drop ALL --security-opt no-new-privileges
-                   --read-only --tmpfs /tmp   (hardened by default)
-• versions       → npm/pypi pinned at resolution (npx pkg@1.2.3 / uvx pkg==1.2.3)
-• pool           → max 10 processes, idle ones evicted after 1h
-• credentials    → ~/.kitsune/.env at mode 0600, warned-on before use
+• npm, PyPI, GitHub    → Docker cage by default; refused if Docker is missing
+                         docker run --rm -i --memory 512m --pids-limit 512
+                         --cap-drop ALL --security-opt no-new-privileges
+                         --read-only --tmpfs /tmp:…   (no host files; network stays on)
+• official repo, MCP   → runs with YOUR permissions — files, network, env
+  Registry, Glama        (sandbox=True or KITSUNE_SANDBOX=all cages these too)
+• your own connect()   → runs with YOUR permissions, never caged
+• versions             → npm/pypi pinned at resolution (npx pkg@1.2.3 / uvx pkg==1.2.3)
+• pool                 → max 10 processes, idle ones evicted after 1h
+• credentials          → ~/.kitsune/.env at mode 0600, warned-on before use
 ```
 
 **TITLE CARD:** *Reach the whole ecosystem — with eyes open about the limits.*
 
-> **For a demo, say the honest line:** these guards stop the classic attacks
-> (injection, SSRF, silent execution), but a local server still runs with your
-> permissions. For untrusted servers, use Docker and restrict credentials. Don't
+> **For a demo, say the honest line:** community packages run in a cage, but the
+> cage has network access, and servers outside it run with your permissions. Keep
+> Docker installed, restrict credentials, and approve calls in your client. Don't
 > run this unattended against production admin credentials.
 
 ---
