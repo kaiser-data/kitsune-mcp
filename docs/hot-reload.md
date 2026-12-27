@@ -106,8 +106,9 @@ Run test("dev") and work through the fix list. Reload and test again until
 it is clean.
 ```
 
-`test()` lists missing tool and parameter descriptions, missing `required`,
-and names that clash with Kitsune's own tools. It checks schemas and whether
+`test()` lists missing tool and parameter descriptions, arguments that are
+neither in `required` nor visibly optional, and names that clash with
+Kitsune's own tools. It checks schemas and whether
 tools respond. It says nothing about whether a server is safe.
 
 ## Your own server

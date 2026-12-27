@@ -6,6 +6,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- **`test()` took up to 10 points from correct local servers.** A tool whose arguments are all optional has no `required` key: JSON Schema allows that, and the MCP Python SDK generates it that way. `test("dev")` counted it as a mistake and gave advice that SDK users can't follow. A missing `required` now only counts when an argument has no default and doesn't allow null, and the hint names that argument. Scores of local servers can go up.
+
 ### Docs
 - **Which servers run in the Docker cage.** The README, docs home, quickstart and package descriptions said that community servers from all 6 registries are caged. The cage applies to npm, PyPI and GitHub launches, including everything Glama lists that runs locally. The official servers Kitsune curates and packages from MCP Registry entries run directly, unless they install from GitHub. `sandbox=True` or `KITSUNE_SANDBOX=all` cages those too. Behaviour is unchanged.
 - The docs home and quickstart no longer say that Docker is used "when available": since 0.28.0 Kitsune refuses to start those packages without it.

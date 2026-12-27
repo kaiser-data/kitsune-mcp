@@ -288,15 +288,32 @@ def _full_score(static: int, ok: int, attempted: int, total: int) -> tuple[int, 
     return round(static / 2 + 50 * ok / attempted), note
 
 
+def _is_optional(pschema: object) -> bool:
+    """True if a parameter's schema says by itself that it can be left out: default or null."""
+    if not isinstance(pschema, dict):
+        return False
+    if "default" in pschema:
+        return True
+    types = [pschema.get("type")]
+    for key in ("anyOf", "oneOf"):
+        if isinstance(pschema.get(key), list):
+            types += [v.get("type") for v in pschema[key] if isinstance(v, dict)]
+    return any("null" in (t if isinstance(t, list) else [t]) for t in types)
+
+
 def _definition_checks(tools: list[dict]) -> tuple[int, list[str], list[str]]:
     """Score tool definitions a developer can fix. Returns (score/70, checks, fixes).
 
-    Weights: descriptions 25, parameter descriptions 20, 'required' declared 10,
+    Weights: descriptions 25, parameter descriptions 20, required arguments clear 10,
     object schema 5, no base-name collision 10. tools/list itself is worth 30.
+
+    A schema without 'required' is valid: every argument is optional. The MCP SDK
+    leaves the key out when all arguments have a default. It only counts against a
+    tool when an argument doesn't look optional, so 'required' may be forgotten.
     """
     n = len(tools)
     fixes: list[str] = []
-    described = params_total = params_described = with_params = with_required = 0
+    described = params_total = params_described = with_params = required_clear = 0
     objects = clean_names = 0
     for t in tools:
         name = t.get("name", "?")
@@ -318,10 +335,14 @@ def _definition_checks(tools: list[dict]) -> tuple[int, list[str], list[str]]:
                 fixes.append(f"{name}.{pname}: add a parameter description")
         if props:
             with_params += 1
-            if "required" in schema:
-                with_required += 1
+            unclear = [p for p, ps in props.items() if not _is_optional(ps)]
+            if "required" in schema or not unclear:
+                required_clear += 1
             else:
-                fixes.append(f"{name}: declare 'required' (even if empty) so callers know")
+                fixes.append(
+                    f"{name}: declare 'required', or give {_name_list(unclear)} a default, "
+                    "so callers know what they can leave out"
+                )
         if name in _state._BASE_TOOL_NAMES:
             fixes.append(f"{name}: rename — clashes with a Kitsune tool, gets prefixed on mount")
         else:
@@ -338,9 +359,9 @@ def _definition_checks(tools: list[dict]) -> tuple[int, list[str], list[str]]:
             f"Parameter descriptions: {params_described}/{params_total}",
         ),
         (
-            part(10, with_required, with_params),
+            part(10, required_clear, with_params),
             10,
-            f"'required' declared: {with_required}/{with_params}",
+            f"Required arguments clear: {required_clear}/{with_params}",
         ),
         (part(5, objects, n), 5, f"Object input schemas: {objects}/{n}"),
         (part(10, clean_names, n), 10, f"No clash with Kitsune tools: {clean_names}/{n}"),
