@@ -38,14 +38,14 @@
 
 | Ask your agent | What happens |
 |---|---|
-| *"Find a PDF server and try it."* | Search 6 registries → mount one in a Docker cage → call → drop. |
+| *"Find a PDF server and try it."* | Search 6 registries → mount one (community packages run in a Docker cage) → call → drop. |
 | *"What time is it in Tokyo?"* | `auto()` finds a server, mounts it, answers. Nothing lands in your config. |
 | *"Make a tool for POST https://api.example.com/summarize."* | `craft()`: live at once, kept across restarts. |
 | *"Drop it."* | `shapeshift()`: tools gone, session stays. |
 
 The name: like the nine-tailed fox, Kitsune takes a server's form and casts it off again.
 
-`craft()` comes with `KITSUNE_TOOLS=all`. The cage needs Docker; without it, Kitsune refuses to start community code until you opt out (`sandbox=False` or `KITSUNE_SANDBOX=off`).
+`craft()` comes with `KITSUNE_TOOLS=all`. Community packages are those found directly on npm, PyPI or GitHub. Their cage needs Docker; without it, Kitsune refuses to start them until you opt out (`sandbox=False` or `KITSUNE_SANDBOX=off`). Servers listed in the official repo, the MCP Registry or Glama run directly, see [Safety](#safety).
 
 ## Try it in a minute
 
@@ -76,7 +76,7 @@ An MCP client starts each server once and keeps that process. When your agent ed
 |---|---|
 | The agent edits a tool. You restart the client and explain the context again. | `reload("dev")` is a tool call. The agent restarts the server and re-tests in the same session. |
 | A throwaway JSON-RPC script checks the wire, not what the client shows. | Tools mount as native client tools with their real schemas. Structured output, images and `isError` pass through unchanged. |
-| A server you want to try starts as your user: every env var, API keys included, and your home directory. | `shapeshift("pkg", confirm=True)` runs community code in a Docker cage: no host filesystem, read-only root, all capabilities dropped. |
+| A server you want to try starts as your user: every env var, API keys included, and your home directory. | `shapeshift("pkg", confirm=True)` runs a community package in a Docker cage: no host filesystem, read-only root, all capabilities dropped. |
 | A server you need once stays in your config, and its tools in every session. | Mount one tool, use it, `shapeshift()` drops it again. |
 
 ## How hot reload works
@@ -107,7 +107,7 @@ Kitsune is not the only way to reload an MCP server. From each project's README,
 | What triggers a reload | The agent calls `reload()` | The agent calls `restart_server` | Saving a file | Saving a file |
 | Setup | Add Kitsune once, then `connect()` any server from the session | Wrap each server's command in the client config | Wrap each server's command (`mcpmon setup` does it for you) | Wrap each server's command, or put JavaScript tools in `tools/` |
 | Checking the server | `test()`: schema score with a fix list | CLI commands to list and call tools | Not described | Not described |
-| Trying community servers | Search 6 registries, run them in a Docker cage | Not described | Not described | Not described |
+| Trying community servers | Search 6 registries; community packages run in a Docker cage | Not described | Not described | Not described |
 | Runs on | Python 3.12+ with uv | Node.js 18+ | Node.js 16+ | Node.js |
 
 **Pick mcpmon** if you want a restart on every save and nothing else. **Pick Kitsune** if the agent should decide when to reload, you switch between servers, or you also want to check schemas and try other people's servers.
@@ -149,7 +149,7 @@ claude mcp add -s user kitsune -- uvx kitsune-mcp
 
 Also on PyPI (`pip install kitsune-mcp`, then `"command": "kitsune-mcp"`) and npm (`npx kitsune-mcp`, delegates to `uvx`).
 
-**Requirements:** Python 3.12+ · [uv](https://github.com/astral-sh/uv) · `node`/`npx` for npm-based servers · Docker optional: not used for hot reload, only to cage community servers. Without it, community servers need an explicit opt-out.
+**Requirements:** Python 3.12+ · [uv](https://github.com/astral-sh/uv) · `node`/`npx` for npm-based servers · Docker optional: not used for hot reload, only to cage community packages. Without it, they need an explicit opt-out.
 
 ## Examples
 
@@ -165,9 +165,9 @@ shapeshift()  # drop it, session stays up
 ### Try a community package, caged
 
 ```python
-search("pdf", registry="glama")
-shapeshift("mcp-pdf-tools", confirm=True)  # npm/PyPI run in hardened Docker
-call("extract_text", arguments={"path": "report.pdf"})
+search("calculator", registry="pypi")
+shapeshift("mcp-server-calculator", confirm=True)  # runs in a hardened Docker cage
+call("calculate", arguments={"expression": "sqrt(144) + 2^10"})
 shapeshift()
 ```
 
@@ -234,7 +234,8 @@ Reaching thousands of community servers only works if unknown code can be contai
 ### Community code
 
 - **Consent first.** npm, PyPI and GitHub sources need `confirm=True`, including GitHub installs found through other registries. The model can set that flag itself, so real approval belongs in your client's tool-approval UI.
-- **Docker cage by default**, fail-closed (no Docker → refused until you opt out): no host filesystem, read-only root, `--cap-drop ALL`, `no-new-privileges`, memory and PID limits. Credentials are passed by name, never in argv. Network stays on, so packages can install.
+- **Docker cage by default** for the same sources, fail-closed (no Docker → refused until you opt out): no host filesystem, read-only root, `--cap-drop ALL`, `no-new-privileges`, memory and PID limits. Credentials are passed by name, never in argv. Network stays on, so packages can install.
+- **Listed servers run directly.** A local server listed in the official repo, the MCP Registry or Glama starts as your user, without `confirm` or cage, unless it installs from GitHub. `sandbox=True` cages one npx or uvx launch, `KITSUNE_SANDBOX=all` all of them.
 - **Version pins (TOFU).** A later malicious publish doesn't silently replace a version you already ran.
 - **`connect()` is for your own code.** It runs the command it is given, as your user, with no consent gate and no cage. Approve `connect` calls in your client.
 

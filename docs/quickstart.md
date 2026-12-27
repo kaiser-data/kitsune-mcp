@@ -38,8 +38,9 @@ get_current_time(timezone="Asia/Tokyo")
 shapeshift()  # tools gone, process stopped
 ```
 
-Community packages (npm, PyPI) ask for `confirm=True` and run in Docker when
-available. See [safety](safety.md).
+Packages found directly on npm, PyPI or GitHub ask for `confirm=True` and run in
+a Docker cage. Without Docker, Kitsune refuses to start them unless you opt out.
+See [safety](safety.md).
 
 !!! tip "One step"
     `auto("current time in Tokyo")` does search, mount, call and release.

@@ -46,7 +46,7 @@ Community servers from 6 registries. Mount one tool, use it, drop it.
 <div markdown>
 ### Run community code safely
 
-npm and PyPI packages run in a locked-down Docker container when Docker is installed. Optional: hot reload for your own server never needs it.
+Packages found directly on npm, PyPI or GitHub run in a locked-down Docker container. Without Docker, Kitsune refuses to start them unless you opt out. Hot reload for your own server never needs Docker.
 
 [Safety](safety.md)
 </div>
