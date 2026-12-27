@@ -1,8 +1,9 @@
 site_name: Kitsune MCP
 site_description: >-
   Hot reload for MCP servers: your agent edits a tool, reloads the server and
-  calls it again in the same session. Plus community servers from 6 registries,
-  caged in Docker.
+  calls it again in the same session. Also searches 6 registries and mounts
+  other servers; packages found directly on npm, PyPI or GitHub run in a Docker
+  cage.
 site_url: https://kaiser-data.github.io/kitsune-mcp/
 repo_url: https://github.com/kaiser-data/kitsune-mcp
 repo_name: kaiser-data/kitsune-mcp

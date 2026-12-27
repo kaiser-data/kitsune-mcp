@@ -6,6 +6,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Docs
+- **Which servers run in the Docker cage.** The README, docs home, quickstart and package descriptions said that community servers from all 6 registries are caged. The cage applies to npm, PyPI and GitHub launches, including everything Glama lists that runs locally. The official servers Kitsune curates and packages from MCP Registry entries run directly, unless they install from GitHub. `sandbox=True` or `KITSUNE_SANDBOX=all` cages those too. Behaviour is unchanged.
+- The docs home and quickstart no longer say that Docker is used "when available": since 0.28.0 Kitsune refuses to start those packages without it.
+- The README's caged example now uses a package that exists (`mcp-server-calculator`) and needs no local files.
+
 ---
 
 ## [0.29.0] — 2026-12-23
