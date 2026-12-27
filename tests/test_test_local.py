@@ -10,9 +10,11 @@ per-tool fix list.
 import json
 import os
 import sys
+from typing import Annotated
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from pydantic import Field
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -87,6 +89,91 @@ async def test_weak_definitions_lower_score_and_name_the_fix(dev_connection):
     assert "do_it.x: add a parameter description" in out
     assert "do_it: declare 'required'" in out
     assert "get_forecast" not in out.split("Fix list:")[1]
+
+
+async def _sdk_tool(fn):
+    """The definition the real MCP SDK generates for *fn*, as tools/list sends it."""
+    from mcp.server.mcpserver import MCPServer
+
+    server = MCPServer("t")
+    server.tool()(fn)
+    (tool,) = await server.list_tools()
+    return tool.model_dump(by_alias=True, exclude_none=True)
+
+
+@pytest.mark.asyncio
+async def test_sdk_tool_with_only_optional_arguments_gets_full_marks(dev_connection):
+    """The SDK leaves 'required' out when every argument has a default."""
+    from kitsune_mcp.tools import exec as exec_mod
+
+    def list_cities(
+        country: Annotated[str, Field(description="ISO country code")] = "DE",
+        prefix: Annotated[str | None, Field(description="First letters of the name")] = None,
+    ) -> str:
+        """List the cities this server has weather for."""
+        return ""
+
+    tool = await _sdk_tool(list_cities)
+    assert "required" not in tool["inputSchema"]
+    with _tools(tool), _no_registry():
+        out = await exec_mod.test("dev")
+    assert out.startswith("Score: 100/100 (Excellent)")
+    assert "Fix list:" not in out
+
+
+@pytest.mark.parametrize(
+    "schema",
+    [
+        {"type": "string", "default": "DE"},
+        {"type": "string", "default": None},
+        {"type": ["string", "null"]},
+        {"type": "null"},
+        {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        {"oneOf": [{"type": "null"}, {"type": "integer"}]},
+    ],
+)
+def test_optional_argument_needs_no_required_key(schema):
+    from kitsune_mcp.tools.exec import _definition_checks
+
+    tool = {
+        "name": "list_cities",
+        "description": "List the cities this server knows.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"country": {**schema, "description": "ISO country code"}},
+        },
+    }
+    assert _definition_checks([tool])[0::2] == (70, [])
+
+
+@pytest.mark.parametrize(
+    "schema",
+    [
+        {"type": "string"},
+        {"anyOf": [{"type": "string"}, {"type": "integer"}]},
+        {"anyOf": "null"},  # malformed: must not crash the score
+        True,
+    ],
+)
+def test_unclear_argument_without_required_key_is_flagged_by_name(schema):
+    """One argument with a default doesn't make the other one clear."""
+    from kitsune_mcp.tools.exec import _definition_checks
+
+    tool = {
+        "name": "forecast",
+        "description": "Return the weather forecast for a city.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "days": {"type": "integer", "default": 3, "description": "Days ahead"},
+                "city": schema,
+            },
+        },
+    }
+    _, checks, fixes = _definition_checks([tool])
+    (hint,) = [f for f in fixes if "required" in f]
+    assert hint.startswith("forecast: ") and "city" in hint and "days" not in hint
+    assert any("(+0/10)" in c for c in checks)
 
 
 @pytest.mark.asyncio

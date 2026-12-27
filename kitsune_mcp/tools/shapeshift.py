@@ -890,13 +890,15 @@ async def connect(
             f"predates your edit and is running the old code."
         )
 
-    transport = _state.PersistentStdioTransport(install_cmd, inherit_stderr=inherit_stderr)
+    transport = _state.PersistentStdioTransport(
+        install_cmd, inherit_stderr=inherit_stderr, capture_stderr=True
+    )
     try:
         entry = await asyncio.wait_for(transport._get_or_start(), timeout=timeout)
     except TimeoutError:
-        return f"Timeout starting '{command}' after {timeout}s."
+        return f"Timeout starting '{command}' after {timeout}s.{await transport.stderr_note()}"
     except RuntimeError as e:
-        return str(e)
+        return f"{e}{await transport.stderr_note()}"
 
     entry.name = friendly
 
