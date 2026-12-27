@@ -29,7 +29,7 @@ Reaching into thousands of community servers only works if unknown code can be *
 
 > **`confirm=True` is not a human-approval boundary.** The model can set it. Real approval belongs in your client's tool-approval UI.
 
-**2. Shell injection at spawn.** Install commands are validated (no `& ; | $ \` `\n` / `../`) and launched with `create_subprocess_exec` — no shell. Vets the launch line, not what the package does once running.
+**2. Shell injection at spawn.** The program name is checked (no `& ; | $ \` `\n` / `../`), and commands are launched with `create_subprocess_exec` — no shell, so arguments stay plain text. Vets the launch line, not what the package does once running.
 
 **3. SSRF.** `fetch()` and registry HTTP are HTTPS-only; private/loopback/non-global hosts blocked; **every redirect hop re-validated** (`KITSUNE_ALLOW_LOCAL_FETCH=1` to opt out).
 
