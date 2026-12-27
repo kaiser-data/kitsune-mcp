@@ -11,7 +11,7 @@ Every block is a real tool call. Outputs are representative — abbreviated for 
 screen, and the exact trust/error strings match Kitsune's real messages. Times
 are for a screen recording; trim to taste.
 
-> **Setup for the whole demo.** Every call below runs on the **default install** —
+> **Setup for the whole demo.** Every call below except Guard 3 runs on the **default install** —
 > the dev loop trio (`connect`, `release`, `reload`) now ships in the lean profile,
 > so no `KITSUNE_TOOLS=all` is needed. One config entry:
 >
@@ -158,8 +158,8 @@ To always trust community: the user sets KITSUNE_TRUST=community in ~/.kitsune/.
 ```
 
 The model can set `confirm=True` itself, so real approval belongs in your
-client's tool-approval prompt. Servers listed in the official repo, the MCP
-Registry or Glama skip this gate, unless they install from GitHub.
+client's tool-approval prompt. The official servers Kitsune curates and packages
+from MCP Registry entries skip this gate, unless they install from GitHub.
 
 **CAPTION:** *Community packages don't start without `confirm=True`.*
 
@@ -194,15 +194,17 @@ This covers Kitsune's requests, not those of a mounted server.
 
 **CAPTION:** *No cloud-metadata theft, no localhost pivots — even via redirect.*
 
-**Guard 4 — the Docker cage.** Where a server runs depends on where it was found:
+**Guard 4 — the Docker cage.** Not every server runs in it:
 
 ```
 • npm, PyPI, GitHub    → Docker cage by default; refused if Docker is missing
+                         (also everything Glama lists that runs locally)
                          docker run --rm -i --memory 512m --pids-limit 512
                          --cap-drop ALL --security-opt no-new-privileges
                          --read-only --tmpfs /tmp:…   (no host files; network stays on)
-• official repo, MCP   → runs with YOUR permissions — files, network, env
-  Registry, Glama        (sandbox=True or KITSUNE_SANDBOX=all cages these too)
+• curated official,    → runs with YOUR permissions — files, network, env
+  MCP Registry package   (sandbox=True or KITSUNE_SANDBOX=all cages these too)
+• hosted https:// URL  → nothing starts on your machine
 • your own connect()   → runs with YOUR permissions, never caged
 • versions             → npm/pypi pinned at resolution (npx pkg@1.2.3 / uvx pkg==1.2.3)
 • pool                 → max 10 processes, idle ones evicted after 1h
