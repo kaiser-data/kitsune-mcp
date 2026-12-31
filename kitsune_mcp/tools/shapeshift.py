@@ -283,8 +283,13 @@ async def shapeshift(
         return await _do_unmount(ctx, keep=keep)
 
     # Pool connections (from connect()) take priority — user already vetted these, bypass trust gates
-    for _pk, conn in session["connections"].items():
+    saved_id = None
+    for _pk, conn in list(session["connections"].items()):
         if conn.get("name") == server_id or conn.get("command") == server_id:
+            community_id = await _state.saved_community_id(_pk, conn)
+            if community_id:
+                saved_id = community_id  # nobody vetted it: the registry path below has the gates
+                continue
             if sandbox is True:
                 return (
                     f"❌ sandbox=True is not supported for pool connections — '{server_id}' runs "
@@ -328,6 +333,9 @@ async def shapeshift(
                 if not out.startswith("❌"):
                     conn["mounted_tools"] = tools  # reload() mounts the same selection
                 return out
+
+    if saved_id:
+        server_id = saved_id
 
     # Registry path — source controls which registries/transports are preferred
     if source == "smithery":
@@ -849,20 +857,31 @@ def _stale_build_note(argv: list[str]) -> str:
 async def connect(
     command: str, name: str = "", timeout: int = 60, inherit_stderr: bool = True
 ) -> str:
-    """Start a persistent server. command: server_id or shell cmd (e.g. 'uvx voice-mode'). name: alias for release()."""
-    # Detect server_id vs shell command: if it has no spaces and doesn't start with a
-    # known executor, try registry lookup first.
+    """Start your own persistent server. command: shell cmd (e.g. 'uv run server.py') or official server_id; for community ids use shapeshift(). name: alias for release()."""
+    # Detect server_id vs shell command: if it has no spaces, isn't a path and doesn't
+    # start with a known executor, try registry lookup first.
     _EXECUTORS = ("npx", "uvx", "node", "python", "python3", "uv", "deno", "docker")
-    looks_like_cmd = " " in command or command.split()[0] in _EXECUTORS
+    looks_like_cmd = (
+        " " in command or command.startswith((".", "/")) or command.split()[0] in _EXECUTORS
+    )
     install_cmd: list[str] | None = None
+    srv = None
+    conn_source = "local"
 
     if not looks_like_cmd:
         srv = await _state._registry.get_server(command)
         if srv and srv.install_cmd:
+            # The registry picked this command, not the user: same consent rule
+            # as shapeshift(). KITSUNE_TRUST=community is the user's own consent.
+            conn_source = _state._launch_source(srv)
+            trust_level = (os.getenv("KITSUNE_TRUST") or "").lower()
+            if conn_source in TRUST_LOW and trust_level not in ("community", "all", "low"):
+                return _state.connect_refusal(command)
             install_cmd = srv.install_cmd
             if not name:
                 name = srv.name or command
 
+    from_registry = install_cmd is not None
     if install_cmd is None:
         install_cmd = shlex.split(command)
 
@@ -873,6 +892,17 @@ async def connect(
     )
     if blocked:
         return blocked
+
+    # Consent doesn't waive the cage. A typed command is never caged.
+    caged = (
+        from_registry
+        and install_cmd[0] in ("npx", "uvx")
+        and _state._sandbox_for_mount(None, conn_source)
+    )
+    if caged:
+        if not shutil.which("docker"):
+            return _state.sandbox_refusal(command)
+        install_cmd = _state.sandbox_wrap_cmd(install_cmd, env_names=_state._sandbox_env_names(srv))
 
     pool_key = json.dumps(install_cmd, sort_keys=True)
     friendly = name or install_cmd[0]
@@ -929,13 +959,11 @@ async def connect(
         _state._probe_requirements(tools, resource_text), friendly, tools=tools
     )
 
-    # Trust / source note — resolve from registry if possible, otherwise flag as local
-    _conn_srv = await _state._registry.get_server(command) if not looks_like_cmd else None
-    conn_source = _conn_srv.source if _conn_srv else "local"
+    source_label = f"{conn_source}{' via Docker sandbox' if caged else ''}"
     if conn_source in TRUST_HIGH | TRUST_MEDIUM:
-        trust_note = f"✓  Source: {conn_source}"
+        trust_note = f"✓  Source: {source_label}"
     else:
-        trust_note = f"⚠️  Source: {conn_source} (verify command before connecting)"
+        trust_note = f"⚠️  Source: {source_label} (verify command before connecting)"
 
     parts = [
         f"Connected: {friendly} (PID {entry.pid()})",

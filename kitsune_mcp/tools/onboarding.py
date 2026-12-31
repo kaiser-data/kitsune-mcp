@@ -1171,12 +1171,18 @@ async def setup(
     """
     # ── Existing behavior: connection wizard when name given ──────────────────
     if name:
-        conn = next((c for c in session["connections"].values() if c.get("name") == name), None)
+        pool_key, conn = next(
+            ((k, c) for k, c in session["connections"].items() if c.get("name") == name),
+            ("", None),
+        )
         if conn is None:
             connected = [c.get("name", "?") for c in session["connections"].values()]
             if connected:
                 return f"No connection named '{name}'. Connected: {', '.join(connected)}"
             return f"No connection named '{name}'. Use connect() first."
+        community_id = await _state.saved_community_id(pool_key, conn)
+        if community_id:
+            return _state.connect_refusal(community_id)
 
         # connect() stored the parsed argv; re-splitting the string breaks
         # quoted paths and turns a bare server id into a bogus argv[0].
