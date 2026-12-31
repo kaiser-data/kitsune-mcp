@@ -6,7 +6,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Security
+- **`connect("<id>")` started community packages without consent or cage.** Given a registry id instead of a command, `connect()` looked it up and ran the npm, PyPI or GitHub package directly as your user, while `shapeshift()` asks first and uses the Docker cage for the same id. `connect()` now starts nothing and points to `shapeshift("<id>", confirm=True)`. **This changes behaviour:** if you relied on `connect("some-package")`, use `shapeshift()` or type the command, e.g. `connect("uvx some-package")`.
+  - With `KITSUNE_TRUST=community`, `connect("<id>")` still starts the package, but in the Docker cage (`KITSUNE_SANDBOX=off` turns the cage off). `KITSUNE_SANDBOX=all` now also applies to ids passed to `connect()`.
+  - Launches saved by earlier versions are covered: `shapeshift()`, `reload()` and `setup()` no longer restart a saved community package on the host.
+  - Unchanged: commands you type. Ids of official and MCP Registry servers start directly, as before, unless they install from GitHub.
+
 ### Fixed
+- **`connect("./my-server")` could start an npm package with the same name.** The path was looked up in the registries first. Paths that start with `.` or `/` now run as they are.
 - **`test()` took up to 10 points from correct local servers.** A tool whose arguments are all optional has no `required` key: JSON Schema allows that, and the MCP Python SDK generates it that way. `test("dev")` counted it as a mistake and gave advice that SDK users can't follow. A missing `required` now only counts when an argument has no default and doesn't allow null, and the hint names that argument. Scores of local servers can go up.
 - **A server that crashes on start now says why.** `reload()` and `connect()` answered only "No initialize response from python", and the traceback went to the client's log, where the agent can't see it. The reply now ends with the last lines of the server's stderr (at most 20 lines of 200 characters), also when the start times out. The full output still goes to Kitsune's stderr. Values of environment variables named like secrets, logins in URLs and common token formats are redacted, on a best-effort basis; `connect(..., inherit_stderr=False)` shows nothing. Servers mounted from a registry start as before.
 

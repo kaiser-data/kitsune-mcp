@@ -25,6 +25,8 @@ Reaching into thousands of community servers only works if unknown code can be *
 | Community | `npm`, `pypi`, `github` | **requires `confirm=True`** |
 | Your own | local `connect()` command | runs directly, as your user, uncaged. Approve `connect` in your client |
 
+`connect()` with a server id instead of a command follows the tier of what it would run: a community id starts nothing and points to `shapeshift(id, confirm=True)`. With `KITSUNE_TRUST=community` it starts, in the Docker cage by default. A command you type yourself, such as `connect("npx -y some-package")`, runs as typed.
+
 `KITSUNE_TRUST=community` waives the gate; `status()` warns when that override is active. Only the user can set it: `auth()`, `key()` and `auto(keys=)` refuse every `KITSUNE_*` variable, plus launch and supply-chain levers such as `NODE_OPTIONS`, `LD_PRELOAD`, `PIP_INDEX_URL` and `DOCKER_HOST`, because unsandboxed servers inherit the environment.
 
 > **`confirm=True` is not a human-approval boundary.** The model can set it. Real approval belongs in your client's tool-approval UI.

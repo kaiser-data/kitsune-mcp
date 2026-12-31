@@ -51,8 +51,9 @@ connect(command, name="", timeout=60, inherit_stderr=True)
 ```
 
 Start a persistent server and keep its process alive between calls.
-`command` is a shell command or a server id; `name` is the alias you use with
-`reload()` and `release()`.
+`command` is a shell command, a path, or the id of an official or MCP Registry
+server; `name` is the alias you use with `reload()` and `release()`. The id of an
+npm, PyPI or GitHub package starts nothing: use `shapeshift()` for those.
 
 ```python
 connect("uv run python my_server.py", name="dev")

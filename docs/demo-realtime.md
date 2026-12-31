@@ -205,7 +205,7 @@ This covers Kitsune's requests, not those of a mounted server.
 • curated official,    → runs with YOUR permissions — files, network, env
   MCP Registry package   (sandbox=True or KITSUNE_SANDBOX=all cages these too)
 • hosted https:// URL  → nothing starts on your machine
-• your own connect()   → runs with YOUR permissions, never caged
+• your own connect()   → a command you type runs with YOUR permissions, never caged
 • versions             → npm/pypi pinned at resolution (npx pkg@1.2.3 / uvx pkg==1.2.3)
 • pool                 → max 10 processes, idle ones evicted after 1h
 • credentials          → ~/.kitsune/.env at mode 0600, warned-on before use

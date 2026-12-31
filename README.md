@@ -237,7 +237,7 @@ Reaching thousands of community servers only works if unknown code can be contai
 - **Docker cage by default** for the same sources, fail-closed (no Docker → refused until you opt out): no host filesystem, read-only root, `--cap-drop ALL`, `no-new-privileges`, memory and PID limits. Credentials are passed by name, never in argv. Network stays on, so packages can install.
 - **What runs without a cage.** Two groups start as your user, without `confirm` or cage: the official servers Kitsune curates, and npm or PyPI packages that come from an MCP Registry entry. Hosted servers start nothing on your machine. `sandbox=True` cages one npx or uvx launch, `KITSUNE_SANDBOX=all` all of them.
 - **Version pins (TOFU).** A later malicious publish doesn't silently replace a version you already ran.
-- **`connect()` is for your own code.** It runs the command it is given, as your user, with no consent gate and no cage. Approve `connect` calls in your client.
+- **`connect()` is for your own code.** It runs the command it is given, as your user, with no consent gate and no cage. Approve `connect` calls in your client. Given the id of an npm, PyPI or GitHub package instead of a command, it starts nothing and points to `shapeshift()`.
 
 ### Every call
 

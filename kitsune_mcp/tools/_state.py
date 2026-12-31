@@ -10,6 +10,7 @@ import asyncio
 import contextlib
 import os
 import re
+import shlex
 import shutil
 
 from mcp.server.mcpserver.exceptions import ToolError
@@ -53,6 +54,7 @@ from kitsune_mcp.transport import (
     PersistentStdioTransport,
     UnresolvedTransport,
     WebSocketTransport,
+    _process_pool,
     sandbox_wrap_cmd,  # noqa: F401  (accessed as _state.sandbox_wrap_cmd in shapeshift + tests)
 )
 
@@ -392,6 +394,17 @@ def sandbox_refusal(server_id: str, *, verb: str = "shapeshift") -> str:
     )
 
 
+def connect_refusal(server_id: str) -> str:
+    """Message for a community id that connect() doesn't start."""
+    return (
+        f"⚠️  '{server_id}' is community/unverified code, and connect() is for your own "
+        f"server. Nothing was started.\n"
+        f'To run it: shapeshift("{server_id}", confirm=True), in the Docker sandbox by default.\n'
+        f"If you meant a program of your own with that name, pass its path or full command, "
+        f'e.g. connect("uv run server.py", name="dev").'
+    )
+
+
 def sandboxed_stdio_transport(cmd: list[str], srv, explicit: bool = False):
     """Return the transport for an ad-hoc local stdio launch (run()).
 
@@ -432,6 +445,27 @@ def _launch_source(srv) -> str:
         # back to `npx -y <id>`, i.e. whatever npm has under that name.
         return "npm"
     return source
+
+
+async def saved_community_id(pool_key: str, conn: dict) -> str | None:
+    """The registry id behind a saved connect() launch that needs consent again, or None.
+
+    connect() used to start community ids on the host, and state.json still has
+    those launch commands. Running one again would skip the consent gate and the
+    cage. Not affected: commands the user typed (stored argv == the command),
+    running processes, and ids from a vetted source. An id that can't be looked
+    up counts as community.
+    """
+    argv, command = conn.get("install_cmd"), conn.get("command")
+    if not argv or not command or argv == shlex.split(command):
+        return None
+    entry = _process_pool.get(pool_key)
+    if entry is not None and entry.is_alive():
+        return None
+    srv = await _registry.get_server(command)
+    if srv is not None and _launch_source(srv) not in TRUST_LOW:
+        return None
+    return command
 
 
 def transport_for_exec(server_id: str, srv, explicit_sandbox: bool = False):
