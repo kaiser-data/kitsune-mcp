@@ -6,6 +6,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+---
+
+## [0.30.0] — 2026-12-31
+
+`connect("<id>")` no longer starts npm, PyPI or GitHub packages; see Security.
+
 ### Security
 - **`connect("<id>")` started community packages without consent or cage.** Given a registry id instead of a command, `connect()` looked it up and ran the npm, PyPI or GitHub package directly as your user, while `shapeshift()` asks first and uses the Docker cage for the same id. `connect()` now starts nothing and points to `shapeshift("<id>", confirm=True)`. **This changes behaviour:** if you relied on `connect("some-package")`, use `shapeshift()` or type the command, e.g. `connect("uvx some-package")`.
   - With `KITSUNE_TRUST=community`, `connect("<id>")` still starts the package, but in the Docker cage (`KITSUNE_SANDBOX=off` turns the cage off). `KITSUNE_SANDBOX=all` now also applies to ids passed to `connect()`.
